@@ -1,0 +1,40 @@
+using Alife.Application.Common.Interfaces;
+using Alife.Application.Abstractions.Integrations;
+using Alife.Application.Abstractions.Security;
+using Alife.Application.Groups.Services;
+using Alife.Application.Members.Services;
+using Alife.Application.Pages.Services;
+using Alife.Infrastructure.HostedServices;
+using Alife.Infrastructure.Integrations;
+using Alife.Infrastructure.Persistence;
+using Alife.Infrastructure.ReadServices;
+using Alife.Infrastructure.Security;
+using Alife.Infrastructure.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Alife.Infrastructure;
+
+public static class DependencyInjection
+{
+	public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+	{
+		services.AddDbContext<AlifeDbContext>(options =>
+			options.UseSqlServer(configuration.GetConnectionString("Default")));
+		services.AddScoped<IAlifeDbContext>(sp => sp.GetRequiredService<AlifeDbContext>());
+
+		services.AddScoped<IJwtTokenService, JwtTokenService>();
+		services.AddScoped<ITwilioVerifyService, StubTwilioVerifyService>();
+		services.AddScoped<IYoutubeService, YoutubeService>();
+		services.AddScoped<IGroupReadService, GroupReadService>();
+		services.AddScoped<IGroupCacheInvalidationService, GroupCacheInvalidationService>();
+		services.AddScoped<IGroupAuthorizationService, GroupAuthorizationService>();
+		services.AddScoped<IMemberReadService, MemberReadService>();
+		services.AddScoped<IPageReadService, PageReadService>();
+		services.AddScoped<IPageCacheInvalidationService, PageCacheInvalidationService>();
+		services.AddHostedService<SermonSyncHostedService>();
+
+		return services;
+	}
+}
