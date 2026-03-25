@@ -1,0 +1,97 @@
+You are CodeX working inside the Alife Vue 3 frontend.
+
+Goal:
+Generate a page editor UI for church/group pages.
+
+Domain context:
+- A Page contains:
+  - title
+  - description
+  - tags
+  - titleDisplayStyle
+  - visibility
+  - sections[]
+- A Section contains:
+  - type: Hero | RichText | PostFeed | Sermon | GroupList | PageList | SermonList
+  - contentJson
+  - styleJson
+- Leaders/CoLeaders can edit all group pages
+- A page creator can edit their own draft page
+- New pages start as invisible draft by default
+
+Please create a dedicated page editor screen and supporting components.
+
+Requirements:
+1. Main route:
+   - /pages/:pageId/edit
+2. Also support “new page for a group” flow:
+   - /groups/:groupId/pages/new
+3. Use Vue 3 Composition API + TypeScript
+4. Use TailwindCSS
+5. The editor should be form-based, practical, and not overly fancy
+
+Editor layout:
+- Left/main column:
+  - page metadata editor
+  - section list editor
+- Right/sidebar:
+  - page settings
+  - visibility info
+  - actions
+
+Page metadata fields:
+- title
+- description
+- tags (simple comma-separated input is fine)
+- titleDisplayStyle
+- language
+- visibility (read-only for normal member if not allowed; editable for leader/co-leader)
+
+Section editor requirements:
+1. Show ordered list of sections
+2. Allow:
+   - add section
+   - remove section
+   - reorder section (move up/down is enough for MVP)
+   - edit section type
+   - edit contentJson
+   - edit styleJson
+3. Provide section-type-aware helper UIs where reasonable:
+   - Hero: headline/subheadline/background image fields mapped to content JSON
+   - RichText: large text area
+   - GroupList: editable list title and description
+   - PageList: editable list title
+   - SermonList: editable youtubeChannelId and title
+4. Still preserve raw JSON editing capability for advanced editing
+
+Create these components:
+- src/views/PageEditorView.vue
+- src/components/page-editor/PageEditorShell.vue
+- src/components/page-editor/PageMetaForm.vue
+- src/components/page-editor/PageSettingsPanel.vue
+- src/components/page-editor/SectionListEditor.vue
+- src/components/page-editor/SectionCardEditor.vue
+- src/components/page-editor/SectionTypeFields.vue
+- src/components/page-editor/RawJsonEditor.vue
+
+Behavior:
+- For new page route:
+  - initialize a draft page model
+  - save via POST /api/groups/{groupId}/pages
+- For edit route:
+  - load existing page
+  - save via PUT /api/pages/{pageId}
+
+Important:
+- Generate typed frontend models for PageEditModel and SectionEditModel
+- Keep JSON handling safe; pretty-print JSON in textareas when possible
+- Add validation for required fields:
+  - page title required
+  - section type required
+- Buttons:
+  - Save Draft
+  - Publish (only if allowed)
+  - Delete
+  - Cancel
+
+Make the code compile. If backend APIs are not fully implemented, scaffold the service methods with TODOs but still wire the editor flow end-to-end.

@@ -1,0 +1,301 @@
+You are CodeX working inside the Alife Vue 3 + Vite + Tailwind frontend.
+
+Goal:
+Apply a consistent, polished UI design language and layout convention across the app, especially for:
+- Group Detail View
+- Group Manage View
+- Page Editor View
+
+This is not a redesign of the domain or routing. It is a UI/UX refinement pass that should produce a coherent visual system and reusable layout patterns.
+
+Core product context:
+- Alife is a church/group app.
+- Users browse groups, subgroups, and pages.
+- Leaders and CoLeaders use a management mode for the same group context.
+- Pages are composed of sections and edited in a dedicated page editor.
+- The UI should feel calm, clean, modern, and highly readable on both mobile and desktop.
+
+Use:
+- Vue 3 Composition API
+- TypeScript
+- TailwindCSS
+- Reusable components
+- Existing routes/services/stores if already present
+
+========================
+1) Visual design language
+========================
+Apply this design system consistently:
+
+Tone:
+- calm
+- clean
+- warm but not decorative
+- lightly church/community oriented
+- productivity-friendly for leaders
+
+Layout:
+- strong spacing rhythm
+- rounded cards
+- light borders
+- subtle shadows
+- clear section separation
+- no heavy gradients
+- avoid clutter
+
+Typography:
+- prominent but simple page titles
+- strong hierarchy for titles/subtitles/meta text
+- readable body text
+- muted secondary text for metadata/help text
+
+Interaction:
+- clear primary actions
+- secondary actions visually quieter
+- destructive actions clearly distinct
+- badges for role/status/access/visibility
+- empty states should feel intentional, not broken
+
+Do not use external UI frameworks. Use Tailwind utility classes and simple shared components only.
+
+========================
+2) Shared layout conventions
+========================
+Create and/or update reusable layout components for a consistent page shell.
+
+Please create or refine components such as:
+- src/components/layout/AppPageShell.vue
+- src/components/layout/AppSectionCard.vue
+- src/components/layout/AppToolbar.vue
+- src/components/layout/AppEmptyState.vue
+- src/components/layout/AppBadge.vue
+- src/components/layout/AppActionButton.vue
+
+Layout rules:
+1. Page shell:
+   - centered content
+   - max width container
+   - generous vertical spacing
+   - standard header area
+2. Header section:
+   - title
+   - subtitle/description
+   - right-aligned actions when needed
+3. Main content:
+   - stack of cards/sections on mobile
+   - multi-column where useful on desktop
+4. Cards:
+   - rounded-xl or 2xl
+   - soft border
+   - subtle shadow
+   - padded comfortably
+5. Lists:
+   - row/card pattern with consistent spacing
+   - actions aligned consistently to the right on desktop and below on mobile
+
+========================
+3) Group screen wireframe conventions
+========================
+Refine GroupDetailView and GroupManageView to follow a shared wireframe model.
+
+Wireframe structure:
+
+A. Top page shell
+- breadcrumb or lightweight back navigation
+- page title
+- optional subtitle/description
+- header actions
+
+B. Group header card
+Must contain:
+- group name
+- access type badge (Public / Protected / Private)
+- membership status badge (Guest / Registered / Requested / Approved / Invited)
+- optional role badge (Member / CoLeader / Leader)
+- short group summary if available
+- primary actions:
+  - Join / Requested / Invite only
+  - Manage Group (if allowed)
+
+C. Group tab or segmented navigation
+Tabs:
+- Overview
+- Subgroups
+- Pages
+
+D. Overview tab content
+- group summary card
+- key metadata card
+- optional leadership summary card
+- optional quick links
+
+E. Subgroups tab content
+- subgroup list in card rows or tiles
+- each item shows:
+  - title
+  - access type badge
+  - short metadata
+  - navigation button
+- in management mode:
+  - edit/delete buttons on each subgroup item
+  - top action button “Add Subgroup”
+
+F. Pages tab content
+- page list in rows/cards
+- each item shows:
+  - title
+  - language
+  - visibility badge
+  - updated time
+- in management mode:
+  - edit/delete/publish actions
+  - top action button “Add Page”
+
+Management mode visual rule:
+- GroupManageView should look like the same group workspace, not a separate admin app
+- Add a visible but subtle “Management Mode” banner/card near the top
+- Use accent styling sparingly to distinguish management mode
+
+Please refine components accordingly:
+- GroupHeaderCard.vue
+- GroupTabs.vue
+- SubgroupList.vue
+- PageList.vue
+- ManagementBanner.vue
+- GroupActionBar.vue
+- MembershipStatusBadge.vue
+- AccessTypeBadge.vue
+
+========================
+4) Page editor wireframe conventions
+========================
+Refine PageEditorView into a practical editing workspace.
+
+Wireframe structure:
+
+A. Editor header
+- page title or “New Page”
+- breadcrumb/back link to group or page
+- status badge (Draft / Visible to Group / Public)
+- actions:
+  - Save Draft
+  - Publish (if allowed)
+  - Delete
+  - Cancel
+
+B. Main editor layout
+Desktop:
+- left: main editing column
+- right: settings/actions sidebar
+Mobile:
+- single column stacked
+
+C. Left/main column sections
+1. Page metadata card
+   - title
+   - description
+   - tags
+   - title display style
+   - language
+
+2. Section list editor card
+   - list of section cards
+   - each section card includes:
+     - drag-like ordering controls (move up/down is enough)
+     - section type selector
+     - section-specific fields
+     - raw JSON expand/collapse editor
+     - remove button
+
+3. Add section action area
+   - clearly visible button
+   - optional quick-pick buttons for common section types
+
+D. Right sidebar
+1. Page settings card
+   - visibility
+   - ownership/group info
+   - last updated
+2. Editing tips/help card
+3. Action summary card if helpful
+
+Please refine/create/update:
+- PageEditorShell.vue
+- PageMetaForm.vue
+- PageSettingsPanel.vue
+- SectionListEditor.vue
+- SectionCardEditor.vue
+- SectionTypeFields.vue
+- RawJsonEditor.vue
+
+Design guidance:
+- editor should feel structured and trustworthy
+- use card segmentation, not one giant form
+- keep JSON editing tucked away but available
+- highlight validation errors clearly
+
+========================
+5) Component behavior and styling standards
+========================
+Adopt these styling/behavior rules:
+
+Buttons:
+- Primary: solid, visually clear
+- Secondary: outlined or muted
+- Danger: distinct but not aggressive
+- Small inline actions allowed in lists
+
+Badges:
+- Use consistent badge shapes/sizes
+- Variants needed:
+  - access type
+  - membership status
+  - role
+  - page visibility
+  - management mode
+
+Forms:
+- consistent label/input/help/error spacing
+- textareas should be comfortable to use
+- select inputs styled consistently
+- section cards clearly separated
+
+Empty states:
+- reusable empty state component with:
+  - icon placeholder area
+  - title
+  - short message
+  - optional action button
+
+Loading states:
+- use simple skeleton blocks or loading placeholders
+- avoid flashing raw text
+
+Error states:
+- use a compact error panel/card
+- actionable retry button when reasonable
+
+========================
+6) Responsive behavior
+========================
+Ensure:
+- mobile-first layout
+- action bars wrap gracefully
+- tables are avoided for primary mobile content
+- lists/cards work well on narrow screens
+- page editor sidebar stacks below main column on mobile
+- tap targets are comfortable
+
+========================
+7) Deliverables
+========================
+Please generate/update the necessary Vue components and Tailwind class structure to implement this visual system.
+
+Prioritize:
+1. reusable shell/layout components
+2. group workspace consistency
+3. page editor clarity
+4. badge/button/empty-state consistency
+
+Do not break existing routes or service integrations.
+Keep the result compile-friendly and ready for future refinement.

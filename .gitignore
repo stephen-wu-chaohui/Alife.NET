@@ -35,13 +35,15 @@ packages/
 **/node_modules/
 **/dist/
 **/.vite/
+appsettings.*.json
 
 # Environment files
 .env
+.setsecret
 .env.*
 !.env.example
 
 # Misc generated files
 *.tmp
+.tmpbuild/
 *.temp
-Codex Prompt.txt

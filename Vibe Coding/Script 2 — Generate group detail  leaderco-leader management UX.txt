@@ -1,0 +1,83 @@
+You are CodeX working inside the Alife Vue 3 frontend.
+
+Goal:
+Implement the Group Detail and Group Management experience with a shared mental model:
+- normal users see the group content
+- leaders/co-leaders see the same content plus management controls
+
+Context:
+A group page should show:
+- group metadata
+- subgroup list
+- page list
+
+A management page for the same group should:
+- reuse the same visual layout as the normal group page
+- add action buttons and inline management controls
+
+Please generate/update the frontend code accordingly.
+
+Requirements:
+1. Build a shared “group screen” composition so GroupDetailView and GroupManageView do not duplicate too much UI.
+2. Add role-aware rendering:
+   - if current user is Leader/CoLeader of this group, show a “Manage Group” button on the normal group page
+   - manage page is a separate route /groups/:groupId/manage
+3. The manage page should include:
+   - top action bar:
+     - Add Subgroup
+     - Add Page
+     - Invite Member
+   - subgroup cards/list rows with:
+     - Edit
+     - Delete
+   - page cards/list rows with:
+     - Edit
+     - Delete
+     - Publish / Unpublish or visibility badge
+4. Support group access type indicators:
+   - Public
+   - Protected
+   - Private
+5. Support group membership status display:
+   - Not joined
+   - Requested
+   - Approved
+   - Invited
+
+Please create or update these components:
+- GroupHeaderCard.vue
+- GroupOverviewPanel.vue
+- SubgroupList.vue
+- PageList.vue
+- GroupActionBar.vue
+- MembershipStatusBadge.vue
+- AccessTypeBadge.vue
+
+Please also create a composable:
+- src/composables/useGroupScreen.ts
+Responsibilities:
+- load group details
+- load subgroup list
+- load page list
+- expose current membership/role
+- expose flags like:
+  - canManageGroup
+  - canCreatePage
+  - canEditAllPages
+  - canPublishPages
+
+Design guidance:
+- Use a two-column responsive layout where helpful
+- Keep cards simple and clean
+- Add empty states:
+  - no subgroups
+  - no pages
+- Add loading state and basic error state
+
+Action behavior:
+- Add/Edit/Delete buttons can initially open placeholder dialogs or TODO methods if the full forms are not yet implemented.
+- But wire the navigation properly for:
+  - Add Page
+  - Edit Page
+
+Make sure the generated code compiles and is structured for future growth.

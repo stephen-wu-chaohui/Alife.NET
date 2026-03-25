@@ -3,8 +3,8 @@ using System;
 using Alife.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
@@ -17,257 +17,323 @@ namespace Alife.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.8")
-                .HasAnnotation("Relational:MaxIdentifierLength", 128);
+                .HasAnnotation("ProductVersion", "10.0.4")
+                .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
-            SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+            NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("Alife.Domain.Entities.Group", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
 
                     b.Property<int>("AccessType")
-                        .HasColumnType("int");
+                        .HasColumnType("integer")
+                        .HasColumnName("access_type");
 
                     b.Property<DateTime>("CreatedUtc")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_utc");
 
                     b.Property<bool>("IsChurch")
-                        .HasColumnType("bit");
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_church");
 
                     b.Property<bool>("IsClosed")
-                        .HasColumnType("bit");
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_closed");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
 
                     b.Property<Guid?>("ParentGroupId")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_group_id");
 
                     b.Property<DateTime>("UpdatedUtc")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_utc");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_groups");
 
-                    b.HasIndex("ParentGroupId");
+                    b.HasIndex("ParentGroupId")
+                        .HasDatabaseName("ix_groups_parent_group_id");
 
-                    b.ToTable("Groups");
+                    b.ToTable("groups", (string)null);
                 });
 
             modelBuilder.Entity("Alife.Domain.Entities.GroupMembership", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
 
                     b.Property<DateTime>("CreatedUtc")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_utc");
 
                     b.Property<Guid>("GroupId")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_id");
 
                     b.Property<Guid>("MemberId")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
 
                     b.Property<int>("Role")
-                        .HasColumnType("int");
+                        .HasColumnType("integer")
+                        .HasColumnName("role");
 
                     b.Property<int>("Status")
-                        .HasColumnType("int");
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
 
                     b.Property<DateTime>("UpdatedUtc")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_utc");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_group_memberships");
 
-                    b.HasIndex("MemberId");
+                    b.HasIndex("MemberId")
+                        .HasDatabaseName("ix_group_memberships_member_id");
 
                     b.HasIndex("GroupId", "MemberId")
                         .IsUnique()
-                        .HasFilter("[Status] = 2");
+                        .HasDatabaseName("ix_group_memberships_group_id_member_id")
+                        .HasFilter("\"status\" = 2");
 
                     b.HasIndex("GroupId", "Role")
                         .IsUnique()
-                        .HasFilter("[Status] = 2 AND [Role] = 2");
+                        .HasDatabaseName("ix_group_memberships_group_id_role")
+                        .HasFilter("\"status\" = 2 AND \"role\" = 2");
 
-                    b.ToTable("GroupMemberships");
+                    b.ToTable("group_memberships", (string)null);
                 });
 
             modelBuilder.Entity("Alife.Domain.Entities.Link", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
 
                     b.Property<string>("ImageUrl")
                         .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("image_url");
 
                     b.Property<Guid>("OwnerSectionId")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_section_id");
 
                     b.Property<int>("SortOrder")
-                        .HasColumnType("int");
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
 
                     b.Property<Guid?>("TargetGroupId")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_group_id");
 
                     b.Property<Guid?>("TargetPageId")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_page_id");
 
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
 
                     b.Property<int>("Type")
-                        .HasColumnType("int");
+                        .HasColumnType("integer")
+                        .HasColumnName("type");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_links");
 
-                    b.HasIndex("OwnerSectionId");
+                    b.HasIndex("OwnerSectionId")
+                        .HasDatabaseName("ix_links_owner_section_id");
 
-                    b.ToTable("Links");
+                    b.ToTable("links", (string)null);
                 });
 
             modelBuilder.Entity("Alife.Domain.Entities.Member", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
 
                     b.Property<int?>("Age")
-                        .HasColumnType("int");
+                        .HasColumnType("integer")
+                        .HasColumnName("age");
 
                     b.Property<DateTime>("CreatedUtc")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_utc");
 
                     b.Property<string>("DisplayName")
                         .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("display_name");
 
                     b.Property<string>("Email")
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("email");
 
                     b.Property<bool>("IsAdmin")
-                        .HasColumnType("bit");
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_admin");
 
                     b.Property<bool>("IsRegistered")
-                        .HasColumnType("bit");
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_registered");
 
                     b.Property<string>("PhoneE164")
                         .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("phone_e164");
 
                     b.Property<DateTime?>("PhoneVerifiedUtc")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("phone_verified_utc");
 
                     b.Property<string>("Sex")
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("text")
+                        .HasColumnName("sex");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_members");
 
                     b.HasIndex("PhoneE164")
                         .IsUnique()
-                        .HasFilter("[PhoneE164] IS NOT NULL AND [IsRegistered] = 1");
+                        .HasDatabaseName("ix_members_phone_e164")
+                        .HasFilter("\"phone_e164\" IS NOT NULL AND \"is_registered\" = TRUE");
 
-                    b.ToTable("Members");
+                    b.ToTable("members", (string)null);
                 });
 
             modelBuilder.Entity("Alife.Domain.Entities.Page", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
 
                     b.Property<Guid>("CreatedByMemberId")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_member_id");
 
                     b.Property<string>("Description")
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("text")
+                        .HasColumnName("description");
 
                     b.Property<string>("Language")
                         .IsRequired()
                         .HasMaxLength(5)
-                        .HasColumnType("nvarchar(5)");
+                        .HasColumnType("character varying(5)")
+                        .HasColumnName("language");
 
                     b.Property<Guid?>("OwnerGroupId")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_group_id");
 
                     b.Property<int>("Scope")
-                        .HasColumnType("int");
+                        .HasColumnType("integer")
+                        .HasColumnName("scope");
 
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("slug");
 
                     b.Property<string>("TagsJson")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("text")
+                        .HasColumnName("tags_json");
 
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
 
                     b.Property<string>("TitleDisplayStyle")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("title_display_style");
 
                     b.Property<DateTime>("UpdatedUtc")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_utc");
 
                     b.Property<int>("Visibility")
-                        .HasColumnType("int");
+                        .HasColumnType("integer")
+                        .HasColumnName("visibility");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_pages");
 
-                    b.HasIndex("CreatedByMemberId");
+                    b.HasIndex("CreatedByMemberId")
+                        .HasDatabaseName("ix_pages_created_by_member_id");
 
-                    b.HasIndex("OwnerGroupId");
+                    b.HasIndex("OwnerGroupId")
+                        .HasDatabaseName("ix_pages_owner_group_id");
 
                     b.HasIndex("Scope", "OwnerGroupId", "Slug", "Language")
                         .IsUnique()
-                        .HasFilter("[OwnerGroupId] IS NOT NULL");
+                        .HasDatabaseName("ix_pages_scope_owner_group_id_slug_language");
 
-                    b.ToTable("Pages");
+                    b.ToTable("pages", (string)null);
                 });
 
             modelBuilder.Entity("Alife.Domain.Entities.Section", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
 
                     b.Property<string>("ContentJson")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("text")
+                        .HasColumnName("content_json");
 
                     b.Property<int>("Order")
-                        .HasColumnType("int");
+                        .HasColumnType("integer")
+                        .HasColumnName("order");
 
                     b.Property<Guid>("PageId")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid")
+                        .HasColumnName("page_id");
 
                     b.Property<string>("StyleJson")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("text")
+                        .HasColumnName("style_json");
 
                     b.Property<int>("Type")
-                        .HasColumnType("int");
+                        .HasColumnType("integer")
+                        .HasColumnName("type");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_sections");
 
-                    b.HasIndex("PageId");
+                    b.HasIndex("PageId")
+                        .HasDatabaseName("ix_sections_page_id");
 
-                    b.ToTable("Sections");
+                    b.ToTable("sections", (string)null);
                 });
 
             modelBuilder.Entity("Alife.Domain.Entities.Group", b =>
@@ -275,7 +341,8 @@ namespace Alife.Infrastructure.Persistence.Migrations
                     b.HasOne("Alife.Domain.Entities.Group", "ParentGroup")
                         .WithMany("Subgroups")
                         .HasForeignKey("ParentGroupId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_groups_groups_parent_group_id");
 
                     b.Navigation("ParentGroup");
                 });
@@ -286,13 +353,15 @@ namespace Alife.Infrastructure.Persistence.Migrations
                         .WithMany("Memberships")
                         .HasForeignKey("GroupId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_group_memberships_groups_group_id");
 
                     b.HasOne("Alife.Domain.Entities.Member", "Member")
                         .WithMany("Memberships")
                         .HasForeignKey("MemberId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_group_memberships_members_member_id");
 
                     b.Navigation("Group");
 
@@ -305,7 +374,8 @@ namespace Alife.Infrastructure.Persistence.Migrations
                         .WithMany("Links")
                         .HasForeignKey("OwnerSectionId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_links_sections_owner_section_id");
 
                     b.Navigation("OwnerSection");
                 });
@@ -316,12 +386,14 @@ namespace Alife.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("CreatedByMemberId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_pages_members_created_by_member_id");
 
                     b.HasOne("Alife.Domain.Entities.Group", "OwnerGroup")
                         .WithMany()
                         .HasForeignKey("OwnerGroupId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_pages_groups_owner_group_id");
 
                     b.Navigation("CreatedByMember");
 
@@ -334,7 +406,8 @@ namespace Alife.Infrastructure.Persistence.Migrations
                         .WithMany("Sections")
                         .HasForeignKey("PageId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_sections_pages_page_id");
 
                     b.Navigation("Page");
                 });

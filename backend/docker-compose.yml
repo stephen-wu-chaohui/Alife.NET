@@ -1,13 +1,41 @@
 services:
-  sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+  postgres:
+    image: postgres:16
     environment:
-      ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: "YourStrong!Passw0rd"
+      POSTGRES_DB: alife_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
     ports:
-      - "14333:1433"
+      - "5432:5432"
     volumes:
-      - sql_data:/var/opt/mssql
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d alife_db"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  alife-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__Default=Host=postgres;Port=5432;Database=alife_db;Username=postgres;Password=${POSTGRES_PASSWORD:-postgres}
+      - Jwt__Issuer=alife-api
+      - Jwt__Audience=alife-web
+      - Jwt__Key=${JWT_KEY}
+      - Frontend__Origin=${FRONTEND_ORIGIN:-http://localhost:5173}
+      - Twilio__AccountSid=${TWILIO_ACCOUNT_SID}
+      - Twilio__AuthToken=${TWILIO_AUTH_TOKEN}
+      - Twilio__VerifyServiceSid=${TWILIO_VERIFY_SERVICE_SID}
+      - Twilio__Channel=${TWILIO_CHANNEL:-sms}
+    depends_on:
+      postgres:
+        condition: service_healthy
 
 volumes:
-  sql_data:
+  postgres_data:

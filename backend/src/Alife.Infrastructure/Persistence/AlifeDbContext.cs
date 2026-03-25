@@ -14,8 +14,27 @@ public class AlifeDbContext(DbContextOptions<AlifeDbContext> options) : DbContex
 	public DbSet<Section> Sections => Set<Section>();
 	public DbSet<Link> Links => Set<Link>();
 
+	protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+	{
+		configurationBuilder.Properties<Guid>().HaveColumnType("uuid");
+		configurationBuilder.Properties<Guid?>().HaveColumnType("uuid");
+		configurationBuilder.Properties<DateTime>().HaveColumnType("timestamp with time zone");
+		configurationBuilder.Properties<DateTime?>().HaveColumnType("timestamp with time zone");
+	}
+
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
 	{
+		var isNpgsql = Database.ProviderName?.Contains("Npgsql", StringComparison.OrdinalIgnoreCase) == true;
+		var phoneUniqueFilter = isNpgsql
+			? "\"phone_e164\" IS NOT NULL AND \"is_registered\" = TRUE"
+			: "[PhoneE164] IS NOT NULL AND [IsRegistered] = 1";
+		var approvedMembershipFilter = isNpgsql
+			? $"\"status\" = {(int)MembershipStatus.Approved}"
+			: $"[Status] = {(int)MembershipStatus.Approved}";
+		var leaderMembershipFilter = isNpgsql
+			? $"\"status\" = {(int)MembershipStatus.Approved} AND \"role\" = {(int)MembershipRole.Leader}"
+			: $"[Status] = {(int)MembershipStatus.Approved} AND [Role] = {(int)MembershipRole.Leader}";
+
 		modelBuilder.Entity<Group>(cfg =>
 		{
 			cfg.HasKey(x => x.Id);
@@ -34,7 +53,7 @@ public class AlifeDbContext(DbContextOptions<AlifeDbContext> options) : DbContex
 			cfg.Property(x => x.PhoneE164).HasMaxLength(30);
 			cfg.HasIndex(x => x.PhoneE164)
 				.IsUnique()
-				.HasFilter("[PhoneE164] IS NOT NULL AND [IsRegistered] = 1");
+				.HasFilter(phoneUniqueFilter);
 		});
 
 		modelBuilder.Entity<GroupMembership>(cfg =>
@@ -45,11 +64,11 @@ public class AlifeDbContext(DbContextOptions<AlifeDbContext> options) : DbContex
 
 			cfg.HasIndex(x => new { x.GroupId, x.MemberId })
 				.IsUnique()
-				.HasFilter($"[Status] = {(int)MembershipStatus.Approved}");
+				.HasFilter(approvedMembershipFilter);
 
 			cfg.HasIndex(x => new { x.GroupId, x.Role })
 				.IsUnique()
-				.HasFilter($"[Status] = {(int)MembershipStatus.Approved} AND [Role] = {(int)MembershipRole.Leader}");
+				.HasFilter(leaderMembershipFilter);
 		});
 
 		modelBuilder.Entity<Page>(cfg =>

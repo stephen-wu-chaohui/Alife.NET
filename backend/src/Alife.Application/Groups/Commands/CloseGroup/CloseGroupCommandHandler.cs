@@ -36,10 +36,10 @@ public sealed class CloseGroupCommandHandler(
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        groupCacheInvalidationService.RemoveGroup(group.Id);
+        await groupCacheInvalidationService.RemoveGroupAsync(group.Id, cancellationToken);
         if (group.ParentGroupId.HasValue)
         {
-            groupCacheInvalidationService.RemoveSubgroups(group.ParentGroupId.Value);
+            await groupCacheInvalidationService.RemoveSubgroupsAsync(group.ParentGroupId.Value, cancellationToken);
         }
 
         return AppResult<GroupActionResultDto>.Success(new GroupActionResultDto(true));

@@ -1,0 +1,106 @@
+You are CodeX working inside the Alife Vue 3 frontend.
+
+Goal:
+Create the shared typed models, API services, and Pinia stores needed to support:
+- group detail view
+- group management view
+- page editor
+- current user membership/role awareness
+
+Please generate/update the code.
+
+Requirements:
+1. Use TypeScript throughout.
+2. Organize code cleanly under:
+- src/types
+- src/services
+- src/stores
+- src/composables
+
+Create frontend types for:
+- GroupDto
+- GroupSummaryDto
+- GroupMembershipDto
+- PageSummaryDto
+- PageDetailDto
+- PageEditModel
+- SectionEditModel
+- LinkDto
+- MeDto
+
+Suggested fields:
+- GroupDto:
+  id, name, accessType, isChurch, isClosed, parentGroupId, description?
+- GroupMembershipDto:
+  groupId, status, role
+- PageSummaryDto:
+  id, title, slug, language, visibility, createdByMemberId, updatedUtc
+- PageDetailDto:
+  id, title, description, tags, titleDisplayStyle, language, visibility, sections
+- SectionEditModel:
+  id?, order, type, contentJson, styleJson
+
+Create API services:
+- src/services/http.ts
+- src/services/authService.ts
+- src/services/groupService.ts
+- src/services/pageService.ts
+
+Expected service methods:
+authService:
+- getMe()
+- createGuest()
+- logout()
+
+groupService:
+- getChurch()
+- getGroup(groupId)
+- getSubgroups(groupId)
+- getGroupPages(groupId, lang?)
+- requestJoin(groupId)
+- createSubgroup(groupId, payload)
+- closeGroup(groupId)
+- inviteMember(groupId, payload)
+- approveMember(groupId, payload)
+- rejectMember(groupId, payload)
+- setCoLeader(groupId, payload)
+- kickMember(groupId, payload)
+
+pageService:
+- getPageBySlug(slug, lang?)
+- getPageById(pageId)
+- createGroupPage(groupId, payload)
+- updatePage(pageId, payload)
+- publishPage(pageId, payload)
+- deletePage(pageId)
+
+Create stores:
+- src/stores/authStore.ts
+- src/stores/groupStore.ts
+
+authStore responsibilities:
+- bootstrap app identity
+- call /api/me
+- if unauthenticated, call guest auth endpoint
+- store me profile
+- expose:
+  - isGuest
+  - isRegistered
+  - isAdmin
+  - memberships
+  - hasGroupRole(groupId, role)
+  - canManageGroup(groupId)
+
+groupStore responsibilities:
+- optionally cache loaded groups/pages
+- expose helpers for current selected group screen
+
+Implementation details:
+- Axios should use withCredentials: true
+- Normalize API errors into a usable shape
+- Keep code practical and not too abstract
+
+Finally:
+- wire the stores into the app bootstrap if needed
+- make sure components can import these contracts cleanly
+- keep generated code compile-friendly

@@ -1,8 +1,16 @@
 # alife-church-app
 
-Monorepo for Alife church MVP.
+Alife is a full-stack church management MVP with a .NET 10 backend and a Vue 3 frontend.
 
-## Structure
+## Current Stack
+
+- Backend: .NET 10 (Clean Architecture)
+- Frontend: Vue 3 + TypeScript + Vite + Pinia + Tailwind
+- Database: SQL Server 2022 (Docker)
+- API auth: JWT in HttpOnly cookie (`alife_auth`)
+- API docs: built-in OpenAPI endpoint (`/openapi/v1.json`)
+
+## Repository Layout
 
 - `backend/src/Alife.Domain`
 - `backend/src/Alife.Application`
@@ -11,44 +19,56 @@ Monorepo for Alife church MVP.
 - `backend/src/Alife.DbMigrator`
 - `backend/tests/Alife.Tests.Unit`
 - `frontend/alife-web`
-- `docs`
+- `docs/architecture.md`
+- `global.json` (SDK pin for .NET 10)
 
 ## Prerequisites
 
-- .NET 8 SDK
+- .NET SDK 10.0.x
 - Node.js 20+
 - Docker Desktop
 
-## 1) Start SQL Server
+## Local Setup
+
+### 1) Start SQL Server
 
 ```bash
 cd backend
-docker compose up -d
+docker compose up -d sqlserver
 ```
 
-SQL Server runs on `localhost,14333`.
+SQL Server host port: `localhost,14333`
 
-## 2) Apply migrations + seed
+### 2) Apply migrations and seed
 
 ```bash
 cd backend
 dotnet run --project src/Alife.DbMigrator
 ```
 
-Seed includes:
-- Church group (`AccessType=Protected`, open)
-- Example groups under church
-- Global pages in EN + ZH
-- Admin member and sample leader/co-leader members
+### 3) Run API
 
-## 3) Run API
+From repo root:
 
 ```bash
-cd backend
-dotnet run --project src/Alife.Api --urls http://localhost:5000
+dotnet run --project backend/src/Alife.Api --launch-profile http
 ```
 
-## 4) Run frontend
+Default launch profile URL: `http://localhost:5097`
+
+Health endpoint:
+
+```text
+GET /health
+```
+
+OpenAPI document in development:
+
+```text
+GET /openapi/v1.json
+```
+
+### 4) Run frontend
 
 ```bash
 cd frontend/alife-web
@@ -56,33 +76,42 @@ npm install
 npm run dev
 ```
 
-Frontend default API target is `http://localhost:5000` and uses cookie auth with `withCredentials=true`.
+Frontend default URL: `http://localhost:5173`
 
-## Auth model
+## Auth + API Behavior
 
-- JWT is stored in HttpOnly cookie `alife_auth`.
-- No localStorage token usage.
-- API reads JWT from cookie via JwtBearer `OnMessageReceived`.
-- Identity for "current member" always comes from JWT `sub`.
+- Frontend uses `withCredentials: true` in Axios.
+- Backend reads JWT from `alife_auth` cookie in `JwtBearer` events.
+- API endpoints return status codes (401/403) rather than auth redirects.
+- Identity source is JWT `sub`; permissions are DB-checked per request.
 
-## Guest -> register flow
+## Caching
 
-1. Frontend calls `GET /api/me`.
-2. If 401: frontend calls `POST /api/auth/guest`, then retries `GET /api/me`.
-3. User verifies phone:
-   - `POST /api/members/phone/start`
-   - `POST /api/members/phone/confirm` (stub valid code: `000000`)
-4. User completes profile: `POST /api/members/register`.
-5. API issues longer-lived JWT cookie.
+- Read and invalidation services are on `.NET 10 HybridCache`.
+- Members `/api/me` now uses HybridCache with stampede protection.
+- Legacy `AddMemoryCache()` usage was removed from source.
 
-## Seed admin info
+## Static Assets (Backend)
 
-- Seed admin email: `admin@alife.local`
-- Seed admin phone: `+10000000001`
-- Development convenience login: `POST /api/auth/dev/admin` (development only)
+- API uses `app.MapStaticAssets()`.
+- SPA fallback is enabled for non-API routes.
+- Frontend `dist` output is copied into API static assets during build/publish when present.
+- A source `wwwroot` folder is included so local startup does not fail when dist is absent.
+
+## Useful Commands
+
+```bash
+# Restore/build/test backend
+dotnet restore backend/Alife.sln
+dotnet build backend/Alife.sln -c Debug
+dotnet test backend/tests/Alife.Tests.Unit/Alife.Tests.Unit.csproj -c Debug
+
+# Run API directly from backend folder
+cd backend/src/Alife.Api
+dotnet run
+```
 
 ## Notes
 
-- Group/role authorization is DB checked per request.
-- JWT intentionally contains minimal claims and does not carry group roles.
-- EF migrations are in `backend/src/Alife.Infrastructure/Persistence/Migrations`.
+- Development Twilio placeholders exist in `appsettings.Development.json` so options validation passes locally.
+- Replace Twilio and JWT secrets with real values for non-local environments.

@@ -14,6 +14,6 @@ public class Group
 	public DateTime UpdatedUtc { get; set; }
 
 	public Group? ParentGroup { get; set; }
-	public ICollection<Group> Subgroups { get; set; } = new List<Group>();
-	public ICollection<GroupMembership> Memberships { get; set; } = new List<GroupMembership>();
+	public ICollection<Group> Subgroups { get; set; } = [];
+	public ICollection<GroupMembership> Memberships { get; set; } = [];
 }

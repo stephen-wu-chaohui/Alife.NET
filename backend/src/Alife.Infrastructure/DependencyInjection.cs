@@ -20,12 +20,27 @@ public static class DependencyInjection
 {
 	public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
 	{
+		services
+			.AddOptions<TwilioVerifyOptions>()
+			.Bind(configuration.GetSection(TwilioVerifyOptions.SectionName))
+			.Validate(x => !string.IsNullOrWhiteSpace(x.AccountSid), "Twilio:AccountSid is required.")
+			.Validate(x => !string.IsNullOrWhiteSpace(x.AuthToken), "Twilio:AuthToken is required.")
+			.Validate(x => !string.IsNullOrWhiteSpace(x.VerifyServiceSid), "Twilio:VerifyServiceSid is required.")
+			.Validate(x => TwilioVerifyOptions.IsValidChannel(x.Channel), "Twilio:Channel must be one of sms, whatsapp, or call.")
+			.ValidateOnStart();
+
 		services.AddDbContext<AlifeDbContext>(options =>
-			options.UseSqlServer(configuration.GetConnectionString("Default")));
+			options
+				.UseNpgsql(configuration.GetConnectionString("Default"))
+				.UseSnakeCaseNamingConvention());
 		services.AddScoped<IAlifeDbContext>(sp => sp.GetRequiredService<AlifeDbContext>());
 
 		services.AddScoped<IJwtTokenService, JwtTokenService>();
-		services.AddScoped<ITwilioVerifyService, StubTwilioVerifyService>();
+		services.AddHttpClient<ITwilioVerifyService, TwilioVerifyService>(client =>
+		{
+			client.BaseAddress = new Uri("https://verify.twilio.com");
+			client.Timeout = TimeSpan.FromSeconds(15);
+		});
 		services.AddScoped<IYoutubeService, YoutubeService>();
 		services.AddScoped<IGroupReadService, GroupReadService>();
 		services.AddScoped<IGroupCacheInvalidationService, GroupCacheInvalidationService>();

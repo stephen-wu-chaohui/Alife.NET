@@ -37,7 +37,7 @@ public sealed class UpdatePageCommandHandler(
         page.UpdatedUtc = DateTime.UtcNow;
 
         await dbContext.SaveChangesAsync(cancellationToken);
-        InvalidatePage(page);
+        await InvalidatePageAsync(page, cancellationToken);
 
         return AppResult<PageDto>.Success(ToDto(page));
     }
@@ -62,19 +62,19 @@ public sealed class UpdatePageCommandHandler(
         return await groupAuthorizationService.IsLeaderOrCoLeaderAsync(page.OwnerGroupId.Value, currentMemberId, cancellationToken);
     }
 
-    private void InvalidatePage(Page page)
+    private async Task InvalidatePageAsync(Page page, CancellationToken cancellationToken)
     {
-        pageCacheInvalidationService.RemoveBySlug(page.Slug, page.Language);
+        await pageCacheInvalidationService.RemoveBySlugAsync(page.Slug, page.Language, cancellationToken);
 
         if (page.Scope == PageScope.Global)
         {
-            pageCacheInvalidationService.RemoveGlobal(page.Language);
+            await pageCacheInvalidationService.RemoveGlobalAsync(page.Language, cancellationToken);
             return;
         }
 
         if (page.OwnerGroupId.HasValue)
         {
-            pageCacheInvalidationService.RemoveGroupPages(page.OwnerGroupId.Value, page.Language);
+            await pageCacheInvalidationService.RemoveGroupPagesAsync(page.OwnerGroupId.Value, page.Language, cancellationToken);
         }
     }
 

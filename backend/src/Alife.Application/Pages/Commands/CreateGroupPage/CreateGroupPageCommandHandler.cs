@@ -23,14 +23,14 @@ public sealed class CreateGroupPageCommandHandler(
             return AppResult<PageDto>.Validation("Registration required.");
         }
 
-        var isApproved = await groupAuthorizationService.IsApprovedMemberAsync(
+        var canManage = await groupAuthorizationService.IsLeaderOrCoLeaderAsync(
             request.GroupId,
             request.CurrentMemberId,
             cancellationToken);
 
-        if (!isApproved)
+        if (!canManage)
         {
-            return AppResult<PageDto>.Forbidden("You do not have permission to create a page for this group.");
+            return AppResult<PageDto>.Forbidden("You do not have permission to create a page for this group. Only group leaders and co-leaders can create pages.");
         }
 
         var page = new Page
@@ -52,8 +52,8 @@ public sealed class CreateGroupPageCommandHandler(
         dbContext.Pages.Add(page);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        pageCacheInvalidationService.RemoveGroupPages(request.GroupId, request.Language);
-        pageCacheInvalidationService.RemoveBySlug(request.Slug, request.Language);
+        await pageCacheInvalidationService.RemoveGroupPagesAsync(request.GroupId, request.Language, cancellationToken);
+        await pageCacheInvalidationService.RemoveBySlugAsync(request.Slug, request.Language, cancellationToken);
 
         return AppResult<PageDto>.Success(ToDto(page));
     }

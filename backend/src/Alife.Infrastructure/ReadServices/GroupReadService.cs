@@ -2,11 +2,11 @@ using Alife.Application.Groups.Dtos;
 using Alife.Application.Groups.Services;
 using Alife.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Caching.Hybrid;
 
 namespace Alife.Infrastructure.ReadServices;
 
-public sealed class GroupReadService(AlifeDbContext dbContext, IMemoryCache memoryCache) : IGroupReadService
+public sealed class GroupReadService(AlifeDbContext dbContext, HybridCache hybridCache) : IGroupReadService
 {
     public Task<GroupDto?> GetChurchAsync(CancellationToken cancellationToken)
         => GetOrCreateAsync(
@@ -105,11 +105,15 @@ public sealed class GroupReadService(AlifeDbContext dbContext, IMemoryCache memo
         Func<CancellationToken, Task<T>> factory,
         CancellationToken cancellationToken)
     {
-        return memoryCache.GetOrCreateAsync(cacheKey, async entry =>
-        {
-            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
-            entry.SlidingExpiration = TimeSpan.FromMinutes(2);
-            return await factory(cancellationToken);
-        })!;
+        return hybridCache.GetOrCreateAsync(
+                cacheKey,
+                async token => await factory(token),
+                new HybridCacheEntryOptions
+                {
+                    Expiration = TimeSpan.FromMinutes(5),
+                    LocalCacheExpiration = TimeSpan.FromMinutes(2)
+                },
+                cancellationToken: cancellationToken)
+            .AsTask();
     }
 }

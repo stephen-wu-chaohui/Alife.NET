@@ -61,7 +61,7 @@ public sealed class JoinGroupCommandHandler(
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
-        groupCacheInvalidationService.RemoveMemberships(request.GroupId);
+        await groupCacheInvalidationService.RemoveMembershipsAsync(request.GroupId, cancellationToken);
 
         return AppResult<GroupStatusResultDto>.Success(new GroupStatusResultDto(status.ToString()));
     }

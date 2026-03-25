@@ -1,0 +1,36 @@
+CodeX Prompt: Migrate from SQL Server to PostgreSQL
+Role: You are a senior .NET architect specializing in Clean Architecture and Entity Framework Core.
+
+Task: Refactor the existing Alife church application to replace Microsoft SQL Server with PostgreSQL.
+
+Context:
+
+Architecture: Clean Architecture (Domain, Application, Infrastructure, WebAPI).
+
+Current Stack: EF Core with SQL Server.
+
+Goal: Use PostgreSQL for the production/development database to reduce hosting costs on Azure.
+
+Data: No data migration is needed as all data is handled via SeedData.cs.
+
+Instructions:
+
+Package Updates: Identify all projects (specifically Infrastructure and WebAPI) that reference Microsoft.EntityFrameworkCore.SqlServer and replace it with Npgsql.EntityFrameworkCore.PostgreSQL.
+
+Configuration Change: * Update Program.cs in the WebAPI project to use .UseNpgsql() instead of .UseSqlServer().
+
+Update the appsettings.json connection string template to a PostgreSQL format.
+
+Naming Convention: Implement EFCore.NamingConventions to ensure all tables and columns use snake_case (PostgreSQL standard) to avoid casing issues.
+
+Data Types & Constraints:
+
+Convert any SQL Server specific types (like datetime2) to PostgreSQL compatible types (timestamp with time zone).
+
+Ensure GUID/UUID handling is configured correctly for PostgreSQL.
+
+Migration Cleanup: Provide the CLI commands to delete the existing Migrations folder and generate a new initial PostgreSQL migration.
+
+HybridCache Compatibility: Ensure the AlifeDbContext remains compatible with the current HybridCache implementation.
+
+Output: Provide the updated C# code for Program.cs, the updated DbContext configuration, and the necessary .dotnet CLI commands.

@@ -19,5 +19,5 @@ public class Page
 
 	public Group? OwnerGroup { get; set; }
 	public Member CreatedByMember { get; set; } = null!;
-	public ICollection<Section> Sections { get; set; } = new List<Section>();
+	public ICollection<Section> Sections { get; set; } = [];
 }

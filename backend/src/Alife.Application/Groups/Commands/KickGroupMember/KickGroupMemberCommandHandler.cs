@@ -46,7 +46,7 @@ public sealed class KickGroupMemberCommandHandler(
 
         foreach (var groupId in targetGroupIds)
         {
-            groupCacheInvalidationService.RemoveMemberships(groupId);
+            await groupCacheInvalidationService.RemoveMembershipsAsync(groupId, cancellationToken);
         }
 
         return AppResult<GroupKickResultDto>.Success(new GroupKickResultDto(true, memberships.Count));

@@ -34,18 +34,32 @@ public sealed class RegisterMemberCommandHandler(
             return AppResult<MemberRegistrationResultDto>.Validation("Phone verification required.");
         }
 
-        member.DisplayName = request.Name.Trim();
-        member.Sex = request.Sex;
-        member.Age = request.Age;
-        member.Email = request.Email;
-        member.IsRegistered = true;
+        var memberToRegister = member;
+
+        if (!string.IsNullOrWhiteSpace(member.PhoneE164))
+        {
+            var alreadyRegisteredMember = await dbContext.Members.FirstOrDefaultAsync(
+                x => x.Id != member.Id && x.IsRegistered && x.PhoneE164 == member.PhoneE164,
+                cancellationToken);
+
+            if (alreadyRegisteredMember is not null)
+            {
+                memberToRegister = alreadyRegisteredMember;
+            }
+        }
+
+        memberToRegister.DisplayName = request.Name.Trim();
+        memberToRegister.Sex = request.Sex;
+        memberToRegister.Age = request.Age;
+        memberToRegister.Email = request.Email;
+        memberToRegister.IsRegistered = true;
 
         var church = await dbContext.Groups.FirstOrDefaultAsync(x => x.IsChurch, cancellationToken);
         if (church is not null)
         {
             var exists = await dbContext.GroupMemberships.AnyAsync(
                 x => x.GroupId == church.Id &&
-                     x.MemberId == member.Id &&
+                     x.MemberId == memberToRegister.Id &&
                      (x.Status == MembershipStatus.Requested || x.Status == MembershipStatus.Approved),
                 cancellationToken);
 
@@ -55,7 +69,7 @@ public sealed class RegisterMemberCommandHandler(
                 {
                     Id = Guid.NewGuid(),
                     GroupId = church.Id,
-                    MemberId = member.Id,
+                    MemberId = memberToRegister.Id,
                     Status = MembershipStatus.Requested,
                     Role = MembershipRole.Member,
                     CreatedUtc = DateTime.UtcNow,
@@ -66,7 +80,7 @@ public sealed class RegisterMemberCommandHandler(
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var (token, expiresUtc) = jwtTokenService.CreateToken(member, isGuest: false);
+        var (token, expiresUtc) = jwtTokenService.CreateToken(memberToRegister, isGuest: false);
         return AppResult<MemberRegistrationResultDto>.Success(new MemberRegistrationResultDto(token, expiresUtc));
     }
 }

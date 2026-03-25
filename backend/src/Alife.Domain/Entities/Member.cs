@@ -13,5 +13,5 @@ public class Member
 	public bool IsAdmin { get; set; }
 	public DateTime CreatedUtc { get; set; }
 
-	public ICollection<GroupMembership> Memberships { get; set; } = new List<GroupMembership>();
+	public ICollection<GroupMembership> Memberships { get; set; } = [];
 }

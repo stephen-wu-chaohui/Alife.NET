@@ -1,13 +1,17 @@
 using Alife.Api.Results;
 using Alife.Api.Security;
 using Alife.Application.Abstractions.Identity;
+using Alife.Application.Common.Models;
 using Alife.Application.Members.Commands.ConfirmPhoneVerification;
 using Alife.Application.Members.Commands.RegisterMember;
 using Alife.Application.Members.Commands.StartPhoneVerification;
+using Alife.Application.Members.Dtos;
 using Alife.Application.Members.Queries.GetCurrentMemberProfile;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Hybrid;
+using PhoneNumbers;
 
 namespace Alife.Api.Controllers;
 
@@ -17,7 +21,9 @@ namespace Alife.Api.Controllers;
 public class MembersController(
     IMediator mediator,
     ICurrentMemberAccessor currentMemberAccessor,
-    IWebHostEnvironment environment) : ControllerBase
+    HybridCache hybridCache,
+    IWebHostEnvironment environment,
+    IConfiguration configuration) : ControllerBase
 {
     [HttpGet("me")]
     public async Task<IActionResult> Me(CancellationToken cancellationToken)
@@ -28,19 +34,39 @@ public class MembersController(
             return Unauthorized();
         }
 
-        var result = await mediator.Send(new GetCurrentMemberProfileQuery(currentMemberId.Value), cancellationToken);
-        return result.Status == Application.Common.Models.AppResultStatus.NotFound
-            ? Unauthorized()
-            : this.ToActionResult(result);
+        var profile = await hybridCache.GetOrCreateAsync(
+            GetMemberProfileCacheKey(currentMemberId.Value),
+            async cancel =>
+            {
+                var result = await mediator.Send(new GetCurrentMemberProfileQuery(currentMemberId.Value), cancel);
+                return result.Status == Application.Common.Models.AppResultStatus.Success ? result.Value : null;
+            },
+            new HybridCacheEntryOptions
+            {
+                Expiration = TimeSpan.FromMinutes(2),
+                LocalCacheExpiration = TimeSpan.FromMinutes(1)
+            },
+            cancellationToken: cancellationToken);
+
+        return profile is null ? Unauthorized() : Ok(profile);
     }
 
     [HttpPost("members/phone/start")]
     public async Task<IActionResult> StartPhoneVerification([FromBody] StartPhoneRequest request, CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new StartPhoneVerificationCommand(request.PhoneE164), cancellationToken);
+        if (!TryNormalizeToE164(request.PhoneE164, out var phoneE164, out var errorMessage))
+        {
+            return this.ToActionResult(AppResult<MemberActionResultDto>.Validation(errorMessage ?? "Invalid phone number."));
+        }
+
+        var result = await mediator.Send(new StartPhoneVerificationCommand(phoneE164), cancellationToken);
+        if (result.IsSuccess && result.Value is not null)
+        {
+            return Ok(result.Value with { PhoneE164 = phoneE164 });
+        }
+
         return this.ToActionResult(result);
     }
-
     [HttpPost("members/phone/confirm")]
     public async Task<IActionResult> ConfirmPhoneVerification([FromBody] ConfirmPhoneRequest request, CancellationToken cancellationToken)
     {
@@ -50,9 +76,26 @@ public class MembersController(
             return Unauthorized();
         }
 
+        if (!TryNormalizeToE164(request.PhoneE164, out var phoneE164, out var errorMessage))
+        {
+            return this.ToActionResult(AppResult<MemberActionResultDto>.Validation(errorMessage ?? "Invalid phone number."));
+        }
+
         var result = await mediator.Send(
-            new ConfirmPhoneVerificationCommand(currentMemberId.Value, request.PhoneE164, request.Code),
+            new ConfirmPhoneVerificationCommand(currentMemberId.Value, phoneE164, request.Code),
             cancellationToken);
+
+        if (result.IsSuccess && result.Value is not null)
+        {
+            await hybridCache.RemoveAsync(GetMemberProfileCacheKey(currentMemberId.Value), cancellationToken);
+            return Ok(result.Value with { PhoneE164 = phoneE164 });
+        }
+
+        if (result.IsSuccess)
+        {
+            await hybridCache.RemoveAsync(GetMemberProfileCacheKey(currentMemberId.Value), cancellationToken);
+        }
+
         return this.ToActionResult(result);
     }
 
@@ -74,8 +117,49 @@ public class MembersController(
             return this.ToActionResult(result);
         }
 
+        await hybridCache.RemoveAsync(GetMemberProfileCacheKey(currentMemberId.Value), cancellationToken);
         AuthCookie.WriteCookie(Response, result.Value.Token, result.Value.ExpiresUtc, environment.IsDevelopment());
         return Ok(new { ok = true, expiresUtc = result.Value.ExpiresUtc });
+    }
+
+    private static string GetMemberProfileCacheKey(Guid memberId) => $"member-profile:{memberId}";
+
+    private bool TryNormalizeToE164(string? input, out string phoneE164, out string? errorMessage)
+    {
+        phoneE164 = string.Empty;
+        errorMessage = null;
+
+        if (string.IsNullOrWhiteSpace(input))
+        {
+            errorMessage = "phoneE164 is required.";
+            return false;
+        }
+
+        var defaultRegion = configuration["PhoneNumber:DefaultRegion"]?.Trim();
+        if (string.IsNullOrWhiteSpace(defaultRegion))
+        {
+            defaultRegion = "US";
+        }
+
+        var phoneUtil = PhoneNumberUtil.GetInstance();
+
+        try
+        {
+            var parsed = phoneUtil.Parse(input, defaultRegion.ToUpperInvariant());
+            if (!phoneUtil.IsValidNumber(parsed))
+            {
+                errorMessage = "Invalid phone number.";
+                return false;
+            }
+
+            phoneE164 = phoneUtil.Format(parsed, PhoneNumberFormat.E164);
+            return true;
+        }
+        catch (NumberParseException)
+        {
+            errorMessage = "Invalid phone number.";
+            return false;
+        }
     }
 
     public record StartPhoneRequest(string PhoneE164);

@@ -1,0 +1,25 @@
+Role: You are a Senior Vue 3 Developer specializing in PWA and UX optimization.
+
+Task: Upgrade my existing Vue 3 Church Website prototype into a high-quality PWA.
+
+Requirements:
+
+PWA Manifest: Generate a manifest.json optimized for iOS and Android. Set display: standalone, and use a deep blue theme (#003366).
+
+Splash Screen: Provide the necessary <meta> tags for Apple mobile web app status bar and startup images.
+
+Skeleton Screens: >    - Create a reusable Vue 3 functional component named SermonCardSkeleton.vue using Tailwind CSS.
+
+Use the animate-pulse class to simulate a thumbnail image, a title line, and a speaker line.
+
+Implementation Logic:
+
+Use the Vue 3 Composition API.
+
+Wrap the SermonList component in a <Suspense> block.
+
+Use the skeleton component as the fallback slot.
+
+Context: The backend is a .NET 10 API on Azure. Ensure the frontend data fetching (Axios/Fetch) is clean and handles loading states explicitly for the skeleton to trigger.
+
+Output: Provide the file structure and the code for manifest.json, the Meta tags for index.html, and the SermonCardSkeleton.vue component.

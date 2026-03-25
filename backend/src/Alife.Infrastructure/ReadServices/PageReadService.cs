@@ -3,11 +3,11 @@ using Alife.Application.Pages.Services;
 using Alife.Domain.Enums;
 using Alife.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Caching.Hybrid;
 
 namespace Alife.Infrastructure.ReadServices;
 
-public sealed class PageReadService(AlifeDbContext dbContext, IMemoryCache memoryCache) : IPageReadService
+public sealed class PageReadService(AlifeDbContext dbContext, HybridCache hybridCache) : IPageReadService
 {
     public Task<IReadOnlyList<PageDto>> GetGlobalPagesAsync(string lang, CancellationToken cancellationToken)
         => GetOrCreateAsync(
@@ -72,11 +72,15 @@ public sealed class PageReadService(AlifeDbContext dbContext, IMemoryCache memor
         Func<CancellationToken, Task<T>> factory,
         CancellationToken cancellationToken)
     {
-        return memoryCache.GetOrCreateAsync(cacheKey, async entry =>
-        {
-            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
-            entry.SlidingExpiration = TimeSpan.FromMinutes(2);
-            return await factory(cancellationToken);
-        })!;
+        return hybridCache.GetOrCreateAsync(
+                cacheKey,
+                async token => await factory(token),
+                new HybridCacheEntryOptions
+                {
+                    Expiration = TimeSpan.FromMinutes(5),
+                    LocalCacheExpiration = TimeSpan.FromMinutes(2)
+                },
+                cancellationToken: cancellationToken)
+            .AsTask();
     }
 }

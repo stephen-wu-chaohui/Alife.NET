@@ -16,19 +16,20 @@ public sealed class ConfirmPhoneVerificationCommandHandler(
         ConfirmPhoneVerificationCommand request,
         CancellationToken cancellationToken)
     {
-        var verified = await twilioVerifyService.ConfirmCodeAsync(request.PhoneE164, request.Code, cancellationToken);
-        if (!verified)
+        var verificationResult = await twilioVerifyService.ConfirmCodeAsync(request.PhoneE164, request.Code, cancellationToken);
+        if (verificationResult.Status != AppResultStatus.Success || verificationResult.Value != true)
         {
-            return AppResult<MemberActionResultDto>.Validation("Invalid code.");
-        }
-
-        var alreadyRegistered = await dbContext.Members.AnyAsync(
-            x => x.Id != request.CurrentMemberId && x.IsRegistered && x.PhoneE164 == request.PhoneE164,
-            cancellationToken);
-
-        if (alreadyRegistered)
-        {
-            return AppResult<MemberActionResultDto>.Conflict("Phone already registered.");
+            return verificationResult.Status switch
+            {
+                AppResultStatus.Forbidden
+                    => AppResult<MemberActionResultDto>.Forbidden(verificationResult.Message ?? "Verification service is unavailable."),
+                AppResultStatus.Conflict
+                    => AppResult<MemberActionResultDto>.Conflict(verificationResult.Message ?? "Invalid code."),
+                AppResultStatus.NotFound
+                    => AppResult<MemberActionResultDto>.NotFound(verificationResult.Message ?? "Verification service configuration not found."),
+                _
+                    => AppResult<MemberActionResultDto>.Validation(verificationResult.Message ?? "Invalid code.")
+            };
         }
 
         var member = await dbContext.Members.FirstOrDefaultAsync(x => x.Id == request.CurrentMemberId, cancellationToken);
@@ -37,10 +38,34 @@ public sealed class ConfirmPhoneVerificationCommandHandler(
             return AppResult<MemberActionResultDto>.NotFound("Current member was not found.");
         }
 
+        if (member.IsRegistered)
+        {
+            var alreadyRegistered = await dbContext.Members.AnyAsync(
+                x => x.Id != request.CurrentMemberId && x.IsRegistered && x.PhoneE164 == request.PhoneE164,
+                cancellationToken);
+
+            if (alreadyRegistered)
+            {
+                return AppResult<MemberActionResultDto>.Conflict("Phone already registered.");
+            }
+        }
+
+        var existingRegisteredMember = await dbContext.Members
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                x => x.Id != request.CurrentMemberId && x.IsRegistered && x.PhoneE164 == request.PhoneE164,
+                cancellationToken);
+
         member.PhoneE164 = request.PhoneE164;
         member.PhoneVerifiedUtc = DateTime.UtcNow;
 
         await dbContext.SaveChangesAsync(cancellationToken);
-        return AppResult<MemberActionResultDto>.Success(new MemberActionResultDto(true));
+        return AppResult<MemberActionResultDto>.Success(new MemberActionResultDto(
+            true,
+            DisplayName: existingRegisteredMember?.DisplayName,
+            Sex: existingRegisteredMember?.Sex,
+            Age: existingRegisteredMember?.Age,
+            Email: existingRegisteredMember?.Email,
+            IsRegistered: existingRegisteredMember?.IsRegistered ?? false));
     }
 }

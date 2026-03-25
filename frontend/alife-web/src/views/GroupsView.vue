@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { http } from '../api/http'
+import { groupService } from '../services/groupService'
+import type { GroupDto, GroupSummaryDto } from '../types'
 
-const church = ref<any | null>(null)
-const subgroups = ref<any[]>([])
+const church = ref<GroupDto | null>(null)
+const subgroups = ref<GroupSummaryDto[]>([])
 
 onMounted(async () => {
-  const { data } = await http.get('/api/groups/church')
+  const data = await groupService.getChurch()
   church.value = data
-  const list = await http.get(`/api/groups/${data.id}/subgroups`)
-  subgroups.value = list.data
+  subgroups.value = await groupService.getSubgroups(data.id)
 })
 </script>
 

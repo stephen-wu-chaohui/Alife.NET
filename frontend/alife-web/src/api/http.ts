@@ -1,6 +1,2 @@
-import axios from 'axios'
-
-export const http = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5000',
-  withCredentials: true,
-})
+export { http, normalizeApiError } from '../services/http'
+export type { ApiError } from '../services/http'

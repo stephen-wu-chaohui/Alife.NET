@@ -1,18 +1,22 @@
-export type Membership = {
-  groupId: string
-  status: 'Invited' | 'Requested' | 'Approved' | 'Rejected' | 'Removed'
-  role: 'Member' | 'CoLeader' | 'Leader'
-}
+export type {
+  AccessType,
+  GroupDto,
+  GroupMembershipDto,
+  GroupSummaryDto,
+  LinkDto,
+  MembershipRole,
+  MembershipStatus,
+  MeDto,
+  PageDetailDto,
+  PageEditModel,
+  PageEditorValidation,
+  PageScope,
+  PageSummaryDto,
+  PageVisibility,
+  SectionEditModel,
+  SectionType,
+} from './models'
 
-export type MeResponse = {
-  id: string
-  displayName?: string
-  sex?: string
-  age?: number
-  email?: string
-  phoneE164?: string
-  isGuest: boolean
-  isRegistered: boolean
-  isAdmin: boolean
-  memberships: Membership[]
-}
+// Backward compatibility for existing imports.
+export type Membership = import('./models').GroupMembershipDto
+export type MeResponse = import('./models').MeDto

@@ -2,7 +2,7 @@ namespace Alife.Application.Pages.Services;
 
 public interface IPageCacheInvalidationService
 {
-    void RemoveGlobal(string lang);
-    void RemoveBySlug(string slug, string lang);
-    void RemoveGroupPages(Guid groupId, string lang);
+    Task RemoveGlobalAsync(string lang, CancellationToken cancellationToken = default);
+    Task RemoveBySlugAsync(string slug, string lang, CancellationToken cancellationToken = default);
+    Task RemoveGroupPagesAsync(Guid groupId, string lang, CancellationToken cancellationToken = default);
 }

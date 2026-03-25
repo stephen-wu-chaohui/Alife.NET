@@ -12,5 +12,5 @@ public class Section
 	public string StyleJson { get; set; } = "{}";
 
 	public Page Page { get; set; } = null!;
-	public ICollection<Link> Links { get; set; } = new List<Link>();
+	public ICollection<Link> Links { get; set; } = [];
 }

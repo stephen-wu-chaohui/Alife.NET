@@ -59,7 +59,7 @@ public sealed class CreateSubgroupCommandHandler(
         });
 
         await dbContext.SaveChangesAsync(cancellationToken);
-        groupCacheInvalidationService.RemoveSubgroups(request.GroupId);
+        await groupCacheInvalidationService.RemoveSubgroupsAsync(request.GroupId, cancellationToken);
 
         return AppResult<GroupDto>.Success(new GroupDto(
             subgroup.Id,

@@ -1,109 +1,121 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
-import { http } from '../api/http'
-import { useAuthStore } from '../stores/auth'
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import GroupScreenShell from '../components/group/GroupScreenShell.vue'
+import { useGroupScreen } from '../composables/useGroupScreen'
 
 const route = useRoute()
-const auth = useAuthStore()
-const groupId = computed(() => route.params.id as string)
-const pages = ref<any[]>([])
-const memberships = ref<any[]>([])
-const requests = ref<any[]>([])
-const phoneInvite = ref('')
-const pageTitle = ref('')
-const pageSlug = ref('')
+const router = useRouter()
+const groupId = computed(() => String(route.params.groupId || ''))
+const {
+  activeTab,
+  group,
+  subgroups,
+  pages,
+  loading,
+  error,
+  statusMessage,
+  summary,
+  membershipStatus,
+  membershipRole,
+  canManageGroup,
+  canCreatePage,
+  canEditAllPages,
+  canPublishPages,
+  addSubgroup: createSubgroup,
+  inviteMember: inviteMemberByPhone,
+  editSubgroup: runEditSubgroup,
+  deleteSubgroup: runDeleteSubgroup,
+  deletePage,
+  togglePageVisibility,
+} = useGroupScreen(groupId)
 
-const load = async () => {
-  const [pageRes, membershipRes] = await Promise.all([
-    http.get(`/api/groups/${groupId.value}/pages`, { params: { lang: auth.language } }),
-    http.get(`/api/groups/${groupId.value}/memberships`),
-  ])
-  pages.value = pageRes.data
-  memberships.value = membershipRes.data
-  requests.value = memberships.value.filter((x: any) => x.status === 'Requested')
+const openSubgroup = async (subgroupId: string) => {
+  await router.push(`/groups/${subgroupId}`)
 }
 
-const invite = async () => {
-  await http.post(`/api/groups/${groupId.value}/invite`, { targetPhoneE164: phoneInvite.value })
-  phoneInvite.value = ''
+const openPage = async (slug: string) => {
+  await router.push(`/pages/${slug}`)
 }
 
-const createPage = async () => {
-  await http.post(`/api/groups/${groupId.value}/pages`, {
-    title: pageTitle.value,
-    slug: pageSlug.value,
-    language: auth.language,
-    description: '',
-    tagsJson: '[]',
-    titleDisplayStyle: 'Default',
-  })
-  pageTitle.value = ''
-  pageSlug.value = ''
-  await load()
+const addPage = async () => {
+  await router.push(`/groups/${groupId.value}/pages/new?from=manage`)
 }
 
-const approve = async (memberId: string) => {
-  await http.post(`/api/groups/${groupId.value}/approve`, { memberId })
-  await load()
+const editPage = async (pageId: string) => {
+  await router.push(`/pages/${pageId}/edit?groupId=${groupId.value}`)
 }
 
-const reject = async (memberId: string) => {
-  await http.post(`/api/groups/${groupId.value}/reject`, { memberId })
-  await load()
+const addSubgroup = async () => {
+  const subgroupName = window.prompt('Subgroup name')
+  if (!subgroupName?.trim()) {
+    return
+  }
+
+  try {
+    await createSubgroup(subgroupName.trim(), 'Protected')
+  } catch {
+    statusMessage.value = 'Failed to add subgroup.'
+  }
 }
 
-const publish = async (id: string) => {
-  await http.post(`/api/pages/${id}/publish`, { visibility: 'VisibleToGroup' })
-  await load()
+const inviteMember = async () => {
+  const phone = window.prompt('Invite member by phone (E.164), e.g. +10000000008')
+  if (!phone?.trim()) {
+    return
+  }
+
+  try {
+    await inviteMemberByPhone(phone.trim())
+  } catch {
+    statusMessage.value = 'Failed to send invite.'
+  }
 }
 
-onMounted(load)
+const editSubgroup = async (subgroupId: string) => {
+  try {
+    await runEditSubgroup(subgroupId)
+  } catch (error) {
+    statusMessage.value = error instanceof Error ? error.message : 'Subgroup edit is not available yet.'
+  }
+}
+
+const deleteSubgroup = async (subgroupId: string) => {
+  try {
+    await runDeleteSubgroup(subgroupId)
+  } catch (error) {
+    statusMessage.value = error instanceof Error ? error.message : 'Subgroup delete is not available yet.'
+  }
+}
 </script>
 
 <template>
-  <section class="space-y-4">
-    <h1 class="text-2xl font-bold">Group Manage</h1>
-    <p v-if="!auth.hasLeaderAccess(groupId)" class="rounded bg-red-100 p-3 text-red-700">You do not have leader access.</p>
-
-    <div class="rounded-xl border bg-white p-4">
-      <h2 class="mb-2 text-lg font-semibold">Invite by phone</h2>
-      <input v-model="phoneInvite" class="w-full rounded border p-2" placeholder="+10000000008" />
-      <button class="mt-2 rounded bg-slate-900 px-3 py-2 text-white" @click="invite">Invite</button>
-    </div>
-
-    <div class="rounded-xl border bg-white p-4">
-      <h2 class="mb-2 text-lg font-semibold">Create Page Draft</h2>
-      <input v-model="pageTitle" class="mb-2 w-full rounded border p-2" placeholder="Title" />
-      <input v-model="pageSlug" class="w-full rounded border p-2" placeholder="Slug" />
-      <button class="mt-2 rounded bg-blue-600 px-3 py-2 text-white" @click="createPage">Create</button>
-    </div>
-
-    <div class="space-y-2">
-      <h2 class="text-lg font-semibold">Pages</h2>
-      <article v-for="page in pages" :key="page.id" class="rounded-xl border bg-white p-3">
-        <div>{{ page.title }} ({{ page.visibility }})</div>
-        <button class="mt-2 rounded bg-green-600 px-3 py-1 text-white" @click="publish(page.id)">Publish</button>
-      </article>
-    </div>
-
-    <div class="space-y-2">
-      <h2 class="text-lg font-semibold">Pending Requests</h2>
-      <article v-for="req in requests" :key="req.memberId" class="rounded border p-2">
-        <div class="text-sm">Member: {{ req.memberId }}</div>
-        <div class="text-sm text-slate-600">Status: {{ req.status }}</div>
-        <div class="mt-2 flex gap-2">
-          <button class="rounded bg-green-600 px-3 py-1 text-white" @click="approve(req.memberId)">Approve</button>
-          <button class="rounded bg-red-600 px-3 py-1 text-white" @click="reject(req.memberId)">Reject</button>
-        </div>
-      </article>
-    </div>
-
-    <div class="space-y-2">
-      <h2 class="text-lg font-semibold">All Memberships</h2>
-      <article v-for="m in memberships" :key="m.memberId + m.status" class="rounded border p-2 text-sm">
-        {{ m.memberId }} | {{ m.status }} | {{ m.role }}
-      </article>
-    </div>
-  </section>
+  <GroupScreenShell
+    :group="group"
+    :subgroups="subgroups"
+    :pages="pages"
+    :loading="loading"
+    :error="error"
+    :active-tab="activeTab"
+    :summary="summary"
+    :membership-status="membershipStatus"
+    :membership-role="membershipRole"
+    :management-mode="true"
+    :can-manage-group="canManageGroup"
+    :can-create-page="canCreatePage"
+    :can-edit-all-pages="canEditAllPages"
+    :can-publish-pages="canPublishPages"
+    :status-message="statusMessage"
+    @update:active-tab="activeTab = $event"
+    @add-subgroup="addSubgroup"
+    @add-page="addPage"
+    @invite-member="inviteMember"
+    @open-subgroup="openSubgroup"
+    @edit-subgroup="editSubgroup"
+    @delete-subgroup="deleteSubgroup"
+    @open-page="openPage"
+    @edit-page="editPage"
+    @delete-page="deletePage"
+    @toggle-page-visibility="togglePageVisibility"
+  />
 </template>

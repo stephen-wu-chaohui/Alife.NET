@@ -2,8 +2,8 @@ namespace Alife.Application.Groups.Services;
 
 public interface IGroupCacheInvalidationService
 {
-    void RemoveGroup(Guid groupId);
-    void RemoveChurch();
-    void RemoveSubgroups(Guid groupId);
-    void RemoveMemberships(Guid groupId);
+    Task RemoveGroupAsync(Guid groupId, CancellationToken cancellationToken = default);
+    Task RemoveChurchAsync(CancellationToken cancellationToken = default);
+    Task RemoveSubgroupsAsync(Guid groupId, CancellationToken cancellationToken = default);
+    Task RemoveMembershipsAsync(Guid groupId, CancellationToken cancellationToken = default);
 }

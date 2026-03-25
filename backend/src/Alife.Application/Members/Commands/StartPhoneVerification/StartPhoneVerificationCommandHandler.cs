@@ -17,9 +17,21 @@ public sealed class StartPhoneVerificationCommandHandler(ITwilioVerifyService tw
             return AppResult<MemberActionResultDto>.Validation("phoneE164 is required.");
         }
 
-        var ok = await twilioVerifyService.StartVerificationAsync(request.PhoneE164, cancellationToken);
-        return ok
-            ? AppResult<MemberActionResultDto>.Success(new MemberActionResultDto(true))
-            : AppResult<MemberActionResultDto>.Validation("Unable to start verification.");
+        var result = await twilioVerifyService.StartVerificationAsync(request.PhoneE164, cancellationToken);
+        return result.Status switch
+        {
+            AppResultStatus.Success when result.Value == true
+                => AppResult<MemberActionResultDto>.Success(new MemberActionResultDto(true)),
+            AppResultStatus.ValidationError
+                => AppResult<MemberActionResultDto>.Validation(result.Message ?? "Unable to start verification."),
+            AppResultStatus.Forbidden
+                => AppResult<MemberActionResultDto>.Forbidden(result.Message ?? "Verification service is unavailable."),
+            AppResultStatus.Conflict
+                => AppResult<MemberActionResultDto>.Conflict(result.Message ?? "Unable to start verification."),
+            AppResultStatus.NotFound
+                => AppResult<MemberActionResultDto>.NotFound(result.Message ?? "Verification service configuration not found."),
+            _
+                => AppResult<MemberActionResultDto>.Validation(result.Message ?? "Unable to start verification.")
+        };
     }
 }

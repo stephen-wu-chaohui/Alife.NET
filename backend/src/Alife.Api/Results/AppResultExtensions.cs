@@ -5,16 +5,19 @@ namespace Alife.Api.Results;
 
 public static class AppResultExtensions
 {
-    public static ActionResult ToActionResult<T>(this ControllerBase controller, AppResult<T> result)
+    extension(ControllerBase controller)
     {
-        return result.Status switch
+        public ActionResult ToActionResult<T>(AppResult<T> result)
         {
-            AppResultStatus.Success => controller.Ok(result.Value),
-            AppResultStatus.NotFound => controller.NotFound(new { message = result.Message }),
-            AppResultStatus.Forbidden => controller.Forbid(),
-            AppResultStatus.ValidationError => controller.BadRequest(new { message = result.Message }),
-            AppResultStatus.Conflict => controller.Conflict(new { message = result.Message }),
-            _ => controller.StatusCode(StatusCodes.Status500InternalServerError)
-        };
+            return result.Status switch
+            {
+                AppResultStatus.Success => controller.Ok(result.Value),
+                AppResultStatus.NotFound => controller.NotFound(new { message = result.Message }),
+                AppResultStatus.Forbidden => controller.Forbid(),
+                AppResultStatus.ValidationError => controller.BadRequest(new { message = result.Message }),
+                AppResultStatus.Conflict => controller.Conflict(new { message = result.Message }),
+                _ => controller.StatusCode(StatusCodes.Status500InternalServerError)
+            };
+        }
     }
 }

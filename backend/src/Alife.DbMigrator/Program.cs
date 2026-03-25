@@ -21,6 +21,13 @@ using var scope = host.Services.CreateScope();
 
 var dbContext = scope.ServiceProvider.GetRequiredService<AlifeDbContext>();
 await dbContext.Database.MigrateAsync();
-await SeedData.EnsureSeededAsync(dbContext);
+var seedSummary = await SeedData.EnsureSeededAsync(dbContext);
+
+Console.WriteLine(
+    $"Seed summary: baselineSeeded={seedSummary.BaselineSeeded}; " +
+    $"targetPhone={seedSummary.TargetPhoneE164}; " +
+    $"memberFound={seedSummary.TargetMemberFound}; " +
+    $"pagesFound={seedSummary.TargetMemberPagesFound}; " +
+    $"sectionsInserted={seedSummary.SectionsInserted}");
 
 Console.WriteLine("Migration and seed completed.");

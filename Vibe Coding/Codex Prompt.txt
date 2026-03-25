@@ -1,0 +1,178 @@
+You are a senior .NET architect working on a refactor of an ASP.NET Core Web API project called "Alife".
+
+Goal
+Refactor the current architecture so that:
+1. API Controllers do NOT depend directly on AlifeDbContext.
+2. Business logic is decoupled using the Mediator pattern.
+3. Read-heavy operations can leverage IMemoryCache.
+4. EF Core remains the persistence layer but is used only inside Application/Infrastructure services.
+
+Target architecture
+
+Controller
+    -> IMediator
+        -> Command / Query
+            -> Handler
+                -> ReadService / DbContext
+
+Key principles
+
+1. Controllers must remain thin
+   - only HTTP concerns
+   - no EF queries
+   - no business logic
+
+2. Use MediatR library
+   - IRequest
+   - IRequestHandler
+   - pipeline-ready design
+
+3. Introduce read services with caching
+
+Example:
+
+IGroupReadService
+GroupReadService
+    - uses AlifeDbContext
+    - uses IMemoryCache
+    - uses AsNoTracking queries
+    - caches frequently accessed entities
+
+4. Do NOT create a generic repository for every entity.
+
+5. Writes (commands) should access DbContext directly in handlers.
+
+6. Reads should go through read services when caching is beneficial.
+
+7. Use DTO projection instead of returning EF entities.
+
+8. Ensure DbContext is scoped.
+
+9. Use async EF methods everywhere.
+
+10. Use AsNoTracking for read queries.
+
+Project tasks
+
+Step 1 — introduce mediator
+
+Install and configure MediatR.
+
+Update Program.cs:
+
+- AddMediatR
+- AddMemoryCache
+- register read services
+
+Step 2 — refactor controllers
+
+Replace direct DbContext usage like:
+
+private readonly AlifeDbContext _db;
+
+with
+
+private readonly IMediator _mediator;
+
+Controllers should call mediator.Send().
+
+Example:
+
+GET /api/groups/{id}
+
+should send:
+
+GetGroupByIdQuery
+
+Step 3 — create query and handler
+
+Create:
+
+GetGroupByIdQuery
+GetGroupByIdQueryHandler
+
+Handler should call:
+
+IGroupReadService
+
+Step 4 — create cached read service
+
+Create:
+
+IGroupReadService
+GroupReadService
+
+Implementation details:
+
+- uses IMemoryCache
+- cache key: "group:{id}"
+- absolute expiration 5 minutes
+- sliding expiration 2 minutes
+
+Query example:
+
+_db.Groups
+    .AsNoTracking()
+    .Where(g => g.Id == id)
+    .Select(g => new GroupDto {...})
+
+Step 5 — cache invalidation
+
+Command handlers that modify groups must remove:
+
+"group:{id}"
+
+from cache.
+
+Step 6 — add DTO models
+
+Example:
+
+GroupDto
+GroupSummaryDto
+
+Step 7 — update dependency injection
+
+Register services:
+
+services.AddScoped<IGroupReadService, GroupReadService>();
+
+Step 8 — follow clean folder structure
+
+/Application
+    /Groups
+        /Queries
+            GetGroupByIdQuery.cs
+            GetGroupByIdQueryHandler.cs
+        /Commands
+            UpdateGroupCommand.cs
+            UpdateGroupCommandHandler.cs
+
+/Infrastructure
+    /Persistence
+        AlifeDbContext.cs
+    /ReadServices
+        GroupReadService.cs
+
+/API
+    /Controllers
+        GroupsController.cs
+
+Step 9 — apply pattern to other endpoints
+
+After finishing Groups, apply the same refactor to:
+
+Pages
+Users
+Memberships
+
+Expected output
+
+1. Provide all new C# files required.
+2. Show updated controller example.
+3. Show Program.cs dependency registration.
+4. Ensure code compiles on .NET 8.
+5. Do NOT remove existing DbContext or EF models.
+6. Do NOT introduce unnecessary generic repositories.
+
+Focus on pragmatic architecture suitable for a mid-sized ASP.NET Core application.
