@@ -11,11 +11,9 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     permissions:
       contents: read #This is required for actions/checkout
-    env:
-      API_PROJECT: backend/src/Alife.Api/Alife.Api.csproj
 
     steps:
       - uses: actions/checkout@v4
@@ -25,14 +23,11 @@ jobs:
         with:
           dotnet-version: '10.x'
 
-      - name: Restore dependencies
-        run: dotnet restore ${{ env.API_PROJECT }}
-
       - name: Build with dotnet
-        run: dotnet build ${{ env.API_PROJECT }} --configuration Release --no-restore
+        run: dotnet build --configuration Release
 
       - name: dotnet publish
-        run: dotnet publish ${{ env.API_PROJECT }} -c Release -o ${{env.DOTNET_ROOT}}/myapp --no-build
+        run: dotnet publish -c Release -o "${{env.DOTNET_ROOT}}/myapp"
 
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
@@ -41,7 +36,7 @@ jobs:
           path: ${{env.DOTNET_ROOT}}/myapp
 
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     needs: build
     
     steps:
@@ -57,4 +52,4 @@ jobs:
           app-name: 'ccalc-api'
           slot-name: 'Production'
           package: .
-          publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE_0584B0F79D444FDF8F5B1A4631D61FA0 }}
+          publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE_072E0D7C944846D6B073C82D007FE09A }}
