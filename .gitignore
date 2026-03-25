@@ -47,3 +47,4 @@ appsettings.*.json
 *.tmp
 .tmpbuild/
 *.temp
+Properties/launchSettings.json
