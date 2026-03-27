@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       AZURE_WEBAPP_NAME: ccalc-api
+      AZURE_RESOURCE_GROUP: ccalc
 
     steps:
       - name: Checkout
@@ -35,12 +36,75 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
+      - name: Resolve SQL server and runner IP
+        id: sqlfw
+        shell: bash
+        env:
+          DB_CONNECTION_STRING: ${{ secrets.DB_CONNECTION_STRING }}
+        run: |
+          set -euo pipefail
+
+          runner_ip="$(curl -fsSL https://api.ipify.org)"
+
+          server_entry="$(echo "$DB_CONNECTION_STRING" | tr ';' '\n' | grep -E -i '^(server|data source)=' | head -n1 | cut -d'=' -f2- || true)"
+          if [ -z "$server_entry" ]; then
+            echo "Could not parse SQL server from DB_CONNECTION_STRING."
+            exit 1
+          fi
+
+          server_entry="${server_entry#tcp:}"
+          server_fqdn="${server_entry%%,*}"
+          server_name="${server_fqdn%%.*}"
+
+          if [ -z "$server_name" ]; then
+            echo "Could not derive Azure SQL server name from '$server_fqdn'."
+            exit 1
+          fi
+
+          rule_name="gha-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+
+          echo "runner_ip=$runner_ip" >> "$GITHUB_OUTPUT"
+          echo "server_name=$server_name" >> "$GITHUB_OUTPUT"
+          echo "rule_name=$rule_name" >> "$GITHUB_OUTPUT"
+
+      - name: Allow GitHub runner IP in Azure SQL firewall
+        shell: bash
+        run: |
+          set -euo pipefail
+          az sql server firewall-rule create \
+            --resource-group "${{ env.AZURE_RESOURCE_GROUP }}" \
+            --server "${{ steps.sqlfw.outputs.server_name }}" \
+            --name "${{ steps.sqlfw.outputs.rule_name }}" \
+            --start-ip-address "${{ steps.sqlfw.outputs.runner_ip }}" \
+            --end-ip-address "${{ steps.sqlfw.outputs.runner_ip }}" \
+            --only-show-errors
+
+      - name: Wait for firewall propagation
+        shell: bash
+        run: sleep 30
+
       - name: Run Alife.DbMigrator
         working-directory: ./backend/src/Alife.DbMigrator
+        shell: bash
         env:
           DB_CONNECTION_STRING: ${{ secrets.DB_CONNECTION_STRING }}
           ConnectionStrings__Default: ${{ secrets.DB_CONNECTION_STRING }}
-        run: dotnet run --configuration Release
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            echo "Running migrator (attempt $attempt/3)..."
+            if dotnet run --configuration Release; then
+              exit 0
+            fi
+
+            if [ "$attempt" -lt 3 ]; then
+              echo "Migrator failed; retrying in 30 seconds..."
+              sleep 30
+            fi
+          done
+
+          echo "Migrator failed after 3 attempts."
+          exit 1
 
       - name: Build Alife.API
         working-directory: ./backend/src/Alife.Api
@@ -56,3 +120,14 @@ jobs:
           app-name: ${{ env.AZURE_WEBAPP_NAME }}
           slot-name: Production
           package: ${{ github.workspace }}/publish
+
+      - name: Remove GitHub runner IP from Azure SQL firewall
+        if: always()
+        shell: bash
+        run: |
+          az sql server firewall-rule delete \
+            --resource-group "${{ env.AZURE_RESOURCE_GROUP }}" \
+            --server "${{ steps.sqlfw.outputs.server_name }}" \
+            --name "${{ steps.sqlfw.outputs.rule_name }}" \
+            --yes \
+            --only-show-errors || true
