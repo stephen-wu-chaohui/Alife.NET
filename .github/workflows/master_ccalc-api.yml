@@ -40,14 +40,14 @@ jobs:
       - name: Configure App Service runtime settings
         shell: bash
         env:
-          RUNTIME_DB_CONNECTION_STRING: ${{ secrets.API_DB_CONNECTION_STRING || secrets.DB_CONNECTION_STRING }}
+          RUNTIME_DB_CONNECTION_STRING: ${{ secrets.API_DB_CONNECTION_STRING }}
           FRONTEND_ORIGIN: ${{ secrets.FRONTEND_ORIGIN }}
           JWT_KEY: ${{ secrets.JWT_KEY }}
         run: |
           set -euo pipefail
 
           if [ -z "${RUNTIME_DB_CONNECTION_STRING:-}" ]; then
-            echo "Missing runtime DB connection string. Set API_DB_CONNECTION_STRING (preferred) or DB_CONNECTION_STRING."
+            echo "Missing runtime DB connection string. Set API_DB_CONNECTION_STRING."
             exit 1
           fi
 
@@ -106,6 +106,32 @@ jobs:
           echo "runner_ip=$runner_ip" >> "$GITHUB_OUTPUT"
           echo "server_name=$server_name" >> "$GITHUB_OUTPUT"
           echo "rule_name=$rule_name" >> "$GITHUB_OUTPUT"
+
+      - name: Allow App Service outbound IPs in Azure SQL firewall
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          outbound_ips="$(az webapp show \
+            --name "${{ env.AZURE_WEBAPP_NAME }}" \
+            --resource-group "${{ env.AZURE_RESOURCE_GROUP }}" \
+            --query outboundIpAddresses \
+            -o tsv)"
+
+          IFS=',' read -ra ips <<< "$outbound_ips"
+          for ip in "${ips[@]}"; do
+            ip="$(echo "$ip" | xargs)"
+            [ -z "$ip" ] && continue
+            rule_name="appsvc-${{ env.AZURE_WEBAPP_NAME }}-${ip//./-}"
+            az sql server firewall-rule create \
+              --resource-group "${{ env.AZURE_RESOURCE_GROUP }}" \
+              --server "${{ steps.sqlfw.outputs.server_name }}" \
+              --name "$rule_name" \
+              --start-ip-address "$ip" \
+              --end-ip-address "$ip" \
+              --only-show-errors \
+              --output none
+          done
 
       - name: Allow GitHub runner IP in Azure SQL firewall
         shell: bash
