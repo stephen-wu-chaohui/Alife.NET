@@ -12,7 +12,17 @@ var configPath = AppContext.BaseDirectory;
 builder.Configuration
     .SetBasePath(configPath)
     .AddJsonFile("appsettings.json", optional: false, reloadOnChange: false)
-    .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: false);
+    .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: false)
+    .AddEnvironmentVariables()
+    .AddCommandLine(args);
+
+var connectionString = builder.Configuration.GetConnectionString("Default");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException(
+        "Missing required connection string 'ConnectionStrings:Default'. " +
+        "Set it in appsettings or via the environment variable ConnectionStrings__Default.");
+}
 
 builder.Services.AddInfrastructure(builder.Configuration);
 
