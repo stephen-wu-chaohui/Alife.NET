@@ -1,5 +1,6 @@
-﻿using Alife.Infrastructure;
+using Alife.Infrastructure;
 using Alife.Infrastructure.Persistence;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,6 +30,8 @@ builder.Services.AddInfrastructure(builder.Configuration);
 using var host = builder.Build();
 using var scope = host.Services.CreateScope();
 
+await EnsureSqlServerDatabaseExistsAsync(connectionString);
+
 var dbContext = scope.ServiceProvider.GetRequiredService<AlifeDbContext>();
 await dbContext.Database.MigrateAsync();
 var seedSummary = await SeedData.EnsureSeededAsync(dbContext);
@@ -41,3 +44,35 @@ Console.WriteLine(
     $"sectionsInserted={seedSummary.SectionsInserted}");
 
 Console.WriteLine("Migration and seed completed.");
+
+static async Task EnsureSqlServerDatabaseExistsAsync(string connectionString)
+{
+    if (!connectionString.Contains("Server=", StringComparison.OrdinalIgnoreCase))
+    {
+        return;
+    }
+
+    var sqlConnectionBuilder = new SqlConnectionStringBuilder(connectionString);
+    var databaseName = sqlConnectionBuilder.InitialCatalog;
+    if (string.IsNullOrWhiteSpace(databaseName))
+    {
+        return;
+    }
+
+    sqlConnectionBuilder.InitialCatalog = "master";
+
+    await using var sqlConnection = new SqlConnection(sqlConnectionBuilder.ConnectionString);
+    await sqlConnection.OpenAsync();
+
+    const string createDatabaseSql = """
+                                     IF DB_ID(@dbName) IS NULL
+                                     BEGIN
+                                         DECLARE @sql nvarchar(max) = N'CREATE DATABASE [' + REPLACE(@dbName, N']', N']]') + N']';
+                                         EXEC (@sql);
+                                     END
+                                     """;
+
+    await using var command = new SqlCommand(createDatabaseSql, sqlConnection);
+    command.Parameters.AddWithValue("@dbName", databaseName);
+    await command.ExecuteNonQueryAsync();
+}

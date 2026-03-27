@@ -30,16 +30,16 @@ jobs:
       - name: Validate migration configuration
         shell: pwsh
         env:
-          MIGRATION_CONNECTION_STRING: ${{ secrets.AZURE_POSTGRES_CONNECTION_STRING }}
+          MIGRATION_CONNECTION_STRING: ${{ secrets.AZURE_SQLSERVER_CONNECTION_STRING }}
         run: |
           if ([string]::IsNullOrWhiteSpace($env:MIGRATION_CONNECTION_STRING)) {
-            throw "Missing required GitHub secret AZURE_POSTGRES_CONNECTION_STRING for Alife.DbMigrator."
+            throw "Missing required GitHub secret AZURE_SQLSERVER_CONNECTION_STRING for Alife.DbMigrator."
           }
 
       - name: Run database migration and seed
         run: dotnet run --project ./backend/src/Alife.DbMigrator/Alife.DbMigrator.csproj --configuration Release
         env:
-          ConnectionStrings__Default: ${{ secrets.AZURE_POSTGRES_CONNECTION_STRING }}
+          ConnectionStrings__Default: ${{ secrets.AZURE_SQLSERVER_CONNECTION_STRING }}
 
       - name: dotnet publish
         run: dotnet publish -c Release -o "${{env.DOTNET_ROOT}}/myapp"

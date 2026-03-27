@@ -21,7 +21,7 @@ RUN dotnet publish src/Alife.Api/Alife.Api.csproj \
     --no-restore
 
 # ── Runtime stage ───────────────────────────────────────────────────────────────
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble AS runtime
 WORKDIR /app
 
 COPY --from=build /app/publish .
@@ -30,3 +30,6 @@ COPY --from=build /app/publish .
 EXPOSE 8080
 
 ENTRYPOINT ["dotnet", "Alife.Api.dll"]
+
+# SQL Server client requires full globalization support.
+ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false

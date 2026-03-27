@@ -14,26 +14,11 @@ public class AlifeDbContext(DbContextOptions<AlifeDbContext> options) : DbContex
 	public DbSet<Section> Sections => Set<Section>();
 	public DbSet<Link> Links => Set<Link>();
 
-	protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
-	{
-		configurationBuilder.Properties<Guid>().HaveColumnType("uuid");
-		configurationBuilder.Properties<Guid?>().HaveColumnType("uuid");
-		configurationBuilder.Properties<DateTime>().HaveColumnType("timestamp with time zone");
-		configurationBuilder.Properties<DateTime?>().HaveColumnType("timestamp with time zone");
-	}
-
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
 	{
-		var isNpgsql = Database.ProviderName?.Contains("Npgsql", StringComparison.OrdinalIgnoreCase) == true;
-		var phoneUniqueFilter = isNpgsql
-			? "\"phone_e164\" IS NOT NULL AND \"is_registered\" = TRUE"
-			: "[PhoneE164] IS NOT NULL AND [IsRegistered] = 1";
-		var approvedMembershipFilter = isNpgsql
-			? $"\"status\" = {(int)MembershipStatus.Approved}"
-			: $"[Status] = {(int)MembershipStatus.Approved}";
-		var leaderMembershipFilter = isNpgsql
-			? $"\"status\" = {(int)MembershipStatus.Approved} AND \"role\" = {(int)MembershipRole.Leader}"
-			: $"[Status] = {(int)MembershipStatus.Approved} AND [Role] = {(int)MembershipRole.Leader}";
+		const string phoneUniqueFilter = "[phone_e164] IS NOT NULL AND [is_registered] = 1";
+		var approvedMembershipFilter = $"[status] = {(int)MembershipStatus.Approved}";
+		var leaderMembershipFilter = $"[status] = {(int)MembershipStatus.Approved} AND [role] = {(int)MembershipRole.Leader}";
 
 		modelBuilder.Entity<Group>(cfg =>
 		{

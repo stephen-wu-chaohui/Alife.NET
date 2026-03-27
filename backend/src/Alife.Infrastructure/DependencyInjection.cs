@@ -31,7 +31,7 @@ public static class DependencyInjection
 
 		services.AddDbContext<AlifeDbContext>(options =>
 			options
-				.UseNpgsql(configuration.GetConnectionString("Default"))
+				.UseSqlServer(configuration.GetConnectionString("Default"))
 				.UseSnakeCaseNamingConvention());
 		services.AddScoped<IAlifeDbContext>(sp => sp.GetRequiredService<AlifeDbContext>());
 

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Alife.Infrastructure.Persistence.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialPostgres : Migration
+    public partial class InitialSqlServer : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -15,14 +15,14 @@ namespace Alife.Infrastructure.Persistence.Migrations
                 name: "groups",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
-                    name = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
-                    parent_group_id = table.Column<Guid>(type: "uuid", nullable: true),
-                    access_type = table.Column<int>(type: "integer", nullable: false),
-                    is_church = table.Column<bool>(type: "boolean", nullable: false),
-                    is_closed = table.Column<bool>(type: "boolean", nullable: false),
-                    created_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    updated_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                    id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    name = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    parent_group_id = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    access_type = table.Column<int>(type: "int", nullable: false),
+                    is_church = table.Column<bool>(type: "bit", nullable: false),
+                    is_closed = table.Column<bool>(type: "bit", nullable: false),
+                    created_utc = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    updated_utc = table.Column<DateTime>(type: "datetime2", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -39,16 +39,16 @@ namespace Alife.Infrastructure.Persistence.Migrations
                 name: "members",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
-                    display_name = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: true),
-                    sex = table.Column<string>(type: "text", nullable: true),
-                    age = table.Column<int>(type: "integer", nullable: true),
-                    email = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
-                    phone_e164 = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: true),
-                    phone_verified_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    is_registered = table.Column<bool>(type: "boolean", nullable: false),
-                    is_admin = table.Column<bool>(type: "boolean", nullable: false),
-                    created_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                    id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    display_name = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: true),
+                    sex = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    age = table.Column<int>(type: "int", nullable: true),
+                    email = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
+                    phone_e164 = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: true),
+                    phone_verified_utc = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    is_registered = table.Column<bool>(type: "bit", nullable: false),
+                    is_admin = table.Column<bool>(type: "bit", nullable: false),
+                    created_utc = table.Column<DateTime>(type: "datetime2", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -59,13 +59,13 @@ namespace Alife.Infrastructure.Persistence.Migrations
                 name: "group_memberships",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
-                    group_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    member_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    status = table.Column<int>(type: "integer", nullable: false),
-                    role = table.Column<int>(type: "integer", nullable: false),
-                    created_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    updated_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                    id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    group_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    member_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    status = table.Column<int>(type: "int", nullable: false),
+                    role = table.Column<int>(type: "int", nullable: false),
+                    created_utc = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    updated_utc = table.Column<DateTime>(type: "datetime2", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -88,18 +88,18 @@ namespace Alife.Infrastructure.Persistence.Migrations
                 name: "pages",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
-                    scope = table.Column<int>(type: "integer", nullable: false),
-                    owner_group_id = table.Column<Guid>(type: "uuid", nullable: true),
-                    created_by_member_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    title = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
-                    description = table.Column<string>(type: "text", nullable: true),
-                    tags_json = table.Column<string>(type: "text", nullable: false),
-                    title_display_style = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
-                    slug = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
-                    language = table.Column<string>(type: "character varying(5)", maxLength: 5, nullable: false),
-                    visibility = table.Column<int>(type: "integer", nullable: false),
-                    updated_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                    id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    scope = table.Column<int>(type: "int", nullable: false),
+                    owner_group_id = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    created_by_member_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    title = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    description = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    tags_json = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    title_display_style = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    slug = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    language = table.Column<string>(type: "nvarchar(5)", maxLength: 5, nullable: false),
+                    visibility = table.Column<int>(type: "int", nullable: false),
+                    updated_utc = table.Column<DateTime>(type: "datetime2", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -122,12 +122,12 @@ namespace Alife.Infrastructure.Persistence.Migrations
                 name: "sections",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
-                    page_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    order = table.Column<int>(type: "integer", nullable: false),
-                    type = table.Column<int>(type: "integer", nullable: false),
-                    content_json = table.Column<string>(type: "text", nullable: false),
-                    style_json = table.Column<string>(type: "text", nullable: false)
+                    id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    page_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    order = table.Column<int>(type: "int", nullable: false),
+                    type = table.Column<int>(type: "int", nullable: false),
+                    content_json = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    style_json = table.Column<string>(type: "nvarchar(max)", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -144,14 +144,14 @@ namespace Alife.Infrastructure.Persistence.Migrations
                 name: "links",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
-                    owner_section_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    type = table.Column<int>(type: "integer", nullable: false),
-                    target_group_id = table.Column<Guid>(type: "uuid", nullable: true),
-                    target_page_id = table.Column<Guid>(type: "uuid", nullable: true),
-                    title = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
-                    image_url = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
-                    sort_order = table.Column<int>(type: "integer", nullable: false)
+                    id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    owner_section_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    type = table.Column<int>(type: "int", nullable: false),
+                    target_group_id = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    target_page_id = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    title = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    image_url = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    sort_order = table.Column<int>(type: "int", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -169,14 +169,14 @@ namespace Alife.Infrastructure.Persistence.Migrations
                 table: "group_memberships",
                 columns: new[] { "group_id", "member_id" },
                 unique: true,
-                filter: "\"status\" = 2");
+                filter: "[status] = 2");
 
             migrationBuilder.CreateIndex(
                 name: "ix_group_memberships_group_id_role",
                 table: "group_memberships",
                 columns: new[] { "group_id", "role" },
                 unique: true,
-                filter: "\"status\" = 2 AND \"role\" = 2");
+                filter: "[status] = 2 AND [role] = 2");
 
             migrationBuilder.CreateIndex(
                 name: "ix_group_memberships_member_id",
@@ -198,7 +198,7 @@ namespace Alife.Infrastructure.Persistence.Migrations
                 table: "members",
                 column: "phone_e164",
                 unique: true,
-                filter: "\"phone_e164\" IS NOT NULL AND \"is_registered\" = TRUE");
+                filter: "[phone_e164] IS NOT NULL AND [is_registered] = 1");
 
             migrationBuilder.CreateIndex(
                 name: "ix_pages_created_by_member_id",
@@ -214,7 +214,8 @@ namespace Alife.Infrastructure.Persistence.Migrations
                 name: "ix_pages_scope_owner_group_id_slug_language",
                 table: "pages",
                 columns: new[] { "scope", "owner_group_id", "slug", "language" },
-                unique: true);
+                unique: true,
+                filter: "[owner_group_id] IS NOT NULL");
 
             migrationBuilder.CreateIndex(
                 name: "ix_sections_page_id",
