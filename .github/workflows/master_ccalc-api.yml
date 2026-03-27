@@ -19,22 +19,62 @@ jobs:
     env:
       AZURE_WEBAPP_NAME: ccalc-api
       AZURE_RESOURCE_GROUP: ccalc
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup .NET 10 SDK
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.x'
 
       - name: Azure Login (OIDC)
-        uses: azure/login@v2
+        uses: azure/login@v3
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Configure App Service runtime settings
+        shell: bash
+        env:
+          RUNTIME_DB_CONNECTION_STRING: ${{ secrets.API_DB_CONNECTION_STRING || secrets.DB_CONNECTION_STRING }}
+          FRONTEND_ORIGIN: ${{ secrets.FRONTEND_ORIGIN }}
+          JWT_KEY: ${{ secrets.JWT_KEY }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${RUNTIME_DB_CONNECTION_STRING:-}" ]; then
+            echo "Missing runtime DB connection string. Set API_DB_CONNECTION_STRING (preferred) or DB_CONNECTION_STRING."
+            exit 1
+          fi
+
+          settings=("ConnectionStrings__Default=$RUNTIME_DB_CONNECTION_STRING")
+          if [ -n "${FRONTEND_ORIGIN:-}" ]; then
+            settings+=("Frontend__Origin=$FRONTEND_ORIGIN")
+          fi
+          if [ -n "${JWT_KEY:-}" ]; then
+            settings+=("Jwt__Key=$JWT_KEY")
+          fi
+
+          az webapp config appsettings set \
+            --name "${{ env.AZURE_WEBAPP_NAME }}" \
+            --resource-group "${{ env.AZURE_RESOURCE_GROUP }}" \
+            --settings "${settings[@]}" \
+            --only-show-errors \
+            --output none
+
+      - name: Remove legacy App Service connection string override
+        shell: bash
+        run: |
+          az webapp config connection-string delete \
+            --name "${{ env.AZURE_WEBAPP_NAME }}" \
+            --resource-group "${{ env.AZURE_RESOURCE_GROUP }}" \
+            --setting-names Default \
+            --only-show-errors \
+            --output none || true
 
       - name: Resolve SQL server and runner IP
         id: sqlfw
