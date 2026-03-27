@@ -17,6 +17,7 @@ builder.Services.AddScoped<ICurrentMemberAccessor, CurrentMemberAccessor>();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddOpenApi();
+builder.Services.AddProblemDetails();
 
 builder.Services.AddCors(options =>
 {
@@ -81,6 +82,10 @@ if (app.Environment.IsDevelopment())
         options.WithTheme(ScalarTheme.BluePlanet);
         options.WithOpenApiRoutePattern("/openapi/{documentName}.json");
     });
+}
+else
+{
+    app.UseExceptionHandler();
 }
 
 app.UseCors("Frontend");
