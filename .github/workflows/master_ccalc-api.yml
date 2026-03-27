@@ -3,7 +3,11 @@ name: Alife.API Migration and Deploy
 on:
   push:
     branches:
-      - main
+      - master
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    branches:
+      - master
 
 permissions:
   id-token: write
