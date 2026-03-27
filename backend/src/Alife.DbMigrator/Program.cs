@@ -59,6 +59,12 @@ static async Task EnsureSqlServerDatabaseExistsAsync(string connectionString)
         return;
     }
 
+    if (ShouldSkipDatabaseCreation(connectionString, sqlConnectionBuilder.DataSource))
+    {
+        Console.WriteLine("Skipping database auto-create for Azure SQL / Entra auth connection.");
+        return;
+    }
+
     sqlConnectionBuilder.InitialCatalog = "master";
 
     await using var sqlConnection = new SqlConnection(sqlConnectionBuilder.ConnectionString);
@@ -75,4 +81,32 @@ static async Task EnsureSqlServerDatabaseExistsAsync(string connectionString)
     await using var command = new SqlCommand(createDatabaseSql, sqlConnection);
     command.Parameters.AddWithValue("@dbName", databaseName);
     await command.ExecuteNonQueryAsync();
+}
+
+static bool ShouldSkipDatabaseCreation(string connectionString, string? dataSource)
+{
+    if (string.IsNullOrWhiteSpace(dataSource))
+    {
+        return false;
+    }
+
+    var serverHost = dataSource.Trim();
+    if (serverHost.StartsWith("tcp:", StringComparison.OrdinalIgnoreCase))
+    {
+        serverHost = serverHost[4..];
+    }
+
+    var portSeparatorIndex = serverHost.IndexOf(',');
+    if (portSeparatorIndex > -1)
+    {
+        serverHost = serverHost[..portSeparatorIndex];
+    }
+
+    if (serverHost.EndsWith(".database.windows.net", StringComparison.OrdinalIgnoreCase))
+    {
+        return true;
+    }
+
+    return connectionString.Contains("Authentication=Active Directory", StringComparison.OrdinalIgnoreCase) ||
+           connectionString.Contains("Authentication=\"Active Directory", StringComparison.OrdinalIgnoreCase);
 }
