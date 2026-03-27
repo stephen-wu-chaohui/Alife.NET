@@ -1,0 +1,27 @@
+Task: Create a reusable PowerShell (.ps1) script using the Azure CLI (az) to automate the setup of Federated Identity (OIDC) for a GitHub Actions workflow.
+Input Variables: The script should define the following variables at the top so I can easily edit them:
+ - $AppName = "Alife-GitHub-OIDC"
+ - $GitHubOrg = "stephen-wu-chaohui"
+ - $GitHubRepo = "Alife"
+ - $Branch = "main"
+ - $ResourceGroup = "ccalc"
+ - $SubscriptionId = "f909751a-dc61-4aa8-8a06-2e9e932fc02d"
+
+Script Logic & Steps:
+
+1. Login Check: Check if the user is already logged into Azure CLI; if not, prompt az login.
+
+2. App Registration: Create a new Azure AD Application with the display name $AppName. Capture the Application (Client) ID.
+
+3. Service Principal: Create a Service Principal for the newly created App ID.
+
+4. OIDC Federated Credential: Create a federated identity credential.
+   - Issuer: https://token.actions.githubusercontent.com
+     Subject: Must follow the format repo:$GitHubOrg/$GitHubRepo:ref:refs/heads/$Branch
+   - Audience: api://AzureADTokenExchange
+
+5. Role Assignment: Assign the "Contributor" role to the Service Principal at the Resource Group scope.
+6. SQL Firewall Rule (Instructional): Add a comment in the script explaining that the GitHub Runner's IP must be allowed in the Azure SQL Firewall, and provide the az sql server firewall-rule create command template.
+7. Output Summary: At the end, the script should clear the screen and print the values for AZURE_CLIENT_ID, AZURE_TENANT_ID, and AZURE_SUBSCRIPTION_ID so I can copy them directly into GitHub Secrets.
+
+Output Format: Provide the clean, commented PowerShell code.

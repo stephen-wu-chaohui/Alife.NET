@@ -1,0 +1,33 @@
+Task: Modify a GitHub Actions workflow file (master_ccalc-api.yml) for Alife.API. The primary goal of this workflow is to run a database migration tool called Alife.DbMigrator before deploying the Web App to Azure.
+
+Technical Requirements:
+
+Authentication: Use Azure Federated Identity (OIDC) for logging into Azure. Do NOT use a Client Secret.
+
+Permissions: Ensure the workflow includes id-token: write and contents: read permissions required for OIDC.
+
+Environment Variables: The workflow needs to use the following GitHub Secrets:
+
+AZURE_CLIENT_ID
+
+AZURE_TENANT_ID
+
+AZURE_SUBSCRIPTION_ID
+
+DB_CONNECTION_STRING (to be passed to the Migrator)
+
+Steps:
+
+Checkout: Standard checkout of the repository.
+
+Setup .NET: Use the .NET 8 SDK.
+
+Azure Login: Use azure/login@v2 with the OIDC credentials.
+
+Run Migrator: Navigate to the Alife.DbMigrator directory and execute dotnet run. Ensure the DB_CONNECTION_STRING secret is passed as an environment variable so the Migrator can connect to the Azure SQL database.
+
+Build & Deploy (Optional): Provide a placeholder step to deploy the Alife.API (Web App) to Azure App Service after the migration succeeds.
+
+Workflow Trigger: Trigger the workflow on a push to the main branch.
+
+Output Format: Provide the complete YAML code for .github/workflows/master_ccalc-api.yml.
