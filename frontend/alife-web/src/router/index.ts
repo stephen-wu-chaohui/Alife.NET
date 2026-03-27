@@ -37,7 +37,7 @@ router.beforeEach(async (to) => {
 
   if (!auth.me) {
     try {
-      await auth.fetchMe()
+      await auth.bootstrap()
     } catch {
       if (to.path === '/onboarding') {
         return true

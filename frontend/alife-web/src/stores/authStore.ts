@@ -20,6 +20,10 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   const bootstrap = async () => {
+    if (me.value) {
+      return me.value
+    }
+
     loading.value = true
     try {
       await fetchMe()
