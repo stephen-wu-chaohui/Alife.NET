@@ -2,6 +2,7 @@ using Alife.Application.Abstractions.Integrations;
 using Alife.Application.Common.Interfaces;
 using Alife.Application.Common.Models;
 using Alife.Application.Members.Dtos;
+using Alife.Domain.Entities;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -35,7 +36,15 @@ public sealed class ConfirmPhoneVerificationCommandHandler(
         var member = await dbContext.Members.FirstOrDefaultAsync(x => x.Id == request.CurrentMemberId, cancellationToken);
         if (member is null)
         {
-            return AppResult<MemberActionResultDto>.NotFound("Current member was not found.");
+            member = new Member
+            {
+                Id = request.CurrentMemberId,
+                IsRegistered = false,
+                IsAdmin = false,
+                CreatedUtc = DateTime.UtcNow
+            };
+
+            dbContext.Members.Add(member);
         }
 
         if (member.IsRegistered)

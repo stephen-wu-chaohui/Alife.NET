@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Hybrid;
 using PhoneNumbers;
+using System.Security.Claims;
 
 namespace Alife.Api.Controllers;
 
@@ -48,7 +49,29 @@ public class MembersController(
             },
             cancellationToken: cancellationToken);
 
-        return profile is null ? Unauthorized() : Ok(profile);
+        if (profile is not null)
+        {
+            return Ok(profile);
+        }
+
+        if (User.Identity?.IsAuthenticated == true && IsGuestPrincipal(User))
+        {
+            var fallbackGuest = new CurrentMemberDto(
+                currentMemberId.Value,
+                DisplayName: null,
+                Sex: null,
+                Age: null,
+                Email: null,
+                PhoneE164: null,
+                IsGuest: true,
+                IsRegistered: false,
+                IsAdmin: IsAdminPrincipal(User),
+                Memberships: []);
+
+            return Ok(fallbackGuest);
+        }
+
+        return Unauthorized();
     }
 
     [HttpPost("members/phone/start")]
@@ -123,6 +146,15 @@ public class MembersController(
     }
 
     private static string GetMemberProfileCacheKey(Guid memberId) => $"member-profile:{memberId}";
+
+    private static bool IsGuestPrincipal(ClaimsPrincipal principal)
+        => !GetBooleanClaim(principal, "is_registered");
+
+    private static bool IsAdminPrincipal(ClaimsPrincipal principal)
+        => GetBooleanClaim(principal, "is_admin");
+
+    private static bool GetBooleanClaim(ClaimsPrincipal principal, string claimName)
+        => bool.TryParse(principal.FindFirstValue(claimName), out var value) && value;
 
     private bool TryNormalizeToE164(string? input, out string phoneE164, out string? errorMessage)
     {

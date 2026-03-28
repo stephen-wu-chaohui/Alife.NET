@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { http } from '../api/http'
+import { http, type ApiError } from '../api/http'
 import { useAuthStore } from '../stores/auth'
 
 const auth = useAuthStore()
@@ -34,6 +34,15 @@ const isRegistering = ref(false)
 const codeInputRef = ref<HTMLInputElement | null>(null)
 const nameInputRef = ref<HTMLInputElement | null>(null)
 
+const getErrorMessage = (error: unknown, fallback: string) => {
+  const apiError = error as Partial<ApiError> | undefined
+  if (apiError?.status === 401) {
+    return 'Session is not ready. Guest sign-in failed; please try again shortly.'
+  }
+
+  return apiError?.message || fallback
+}
+
 const isPhoneValid = computed(() => {
   const input = phoneInput.value.trim()
   if (!input) return false
@@ -50,6 +59,7 @@ const start = async () => {
   if (!canStart.value) return
   isStarting.value = true
   try {
+    await auth.bootstrap()
     const { data } = await http.post<PhoneActionResponse>('/api/members/phone/start', {
       phoneE164: phoneInput.value.trim(),
     })
@@ -62,6 +72,8 @@ const start = async () => {
     await nextTick()
     codeInputRef.value?.focus()
     message.value = 'Verification started.'
+  } catch (error) {
+    message.value = getErrorMessage(error, 'Unable to start verification.')
   } finally {
     isStarting.value = false
   }
@@ -71,6 +83,7 @@ const confirm = async () => {
   if (!canConfirm.value) return
   isConfirming.value = true
   try {
+    await auth.bootstrap()
     const phoneForConfirm = canonicalPhoneE164.value || phoneInput.value.trim()
     const { data } = await http.post<PhoneActionResponse>('/api/members/phone/confirm', {
       phoneE164: phoneForConfirm,
@@ -94,6 +107,8 @@ const confirm = async () => {
     await nextTick()
     nameInputRef.value?.focus()
     message.value = 'Phone verified.'
+  } catch (error) {
+    message.value = getErrorMessage(error, 'Unable to confirm code.')
   } finally {
     isConfirming.value = false
   }
@@ -103,6 +118,7 @@ const register = async () => {
   if (!canRegister.value) return
   isRegistering.value = true
   try {
+    await auth.bootstrap()
     await http.post('/api/members/register', {
       name: name.value,
       sex: sex.value,
@@ -112,6 +128,8 @@ const register = async () => {
     await auth.fetchMe()
     message.value = 'Registered successfully.'
     await router.push('/')
+  } catch (error) {
+    message.value = getErrorMessage(error, 'Unable to complete registration.')
   } finally {
     isRegistering.value = false
   }

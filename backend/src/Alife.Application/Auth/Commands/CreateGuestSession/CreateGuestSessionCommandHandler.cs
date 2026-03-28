@@ -4,6 +4,7 @@ using Alife.Application.Common.Interfaces;
 using Alife.Application.Common.Models;
 using Alife.Domain.Entities;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 
 namespace Alife.Application.Auth.Commands.CreateGuestSession;
 
@@ -22,8 +23,15 @@ public sealed class CreateGuestSessionCommandHandler(
             CreatedUtc = DateTime.UtcNow
         };
 
+        // Guest auth should remain available even if member persistence is temporarily failing.
         dbContext.Members.Add(member);
-        await dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException) when (!cancellationToken.IsCancellationRequested)
+        {
+        }
 
         var (token, expiresUtc) = jwtTokenService.CreateToken(member, isGuest: true);
         return AppResult<AuthSessionDto>.Success(new AuthSessionDto(token, expiresUtc, true, false));
