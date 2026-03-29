@@ -1,4 +1,5 @@
 using System.Text;
+using Alife.Api;
 using Alife.Api.Security;
 using Alife.Application;
 using Alife.Application.Abstractions.Identity;
@@ -18,6 +19,7 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
+ApiHealthCheckSetup.ConfigureServices(builder.Services);
 
 builder.Services.AddCors(options =>
 {
@@ -91,6 +93,7 @@ else
 app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
+ApiHealthCheckSetup.MapEndpoints(app);
 
 // Serve pre-built SPA assets through .NET 10 static asset endpoints.
 app.MapStaticAssets();
