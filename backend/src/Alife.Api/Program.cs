@@ -82,6 +82,7 @@ app.MapScalarApiReference("/scalar", options =>
     options.WithTheme(ScalarTheme.BluePlanet);
     options.WithOpenApiRoutePattern("/openapi/{documentName}.json");
 });
+app.MapGet("/", () => Results.Redirect("/scalar"));
 
 app.UseCors("Frontend");
 app.UseAuthentication();
