@@ -28,14 +28,26 @@ public class GroupsController(IMediator mediator, ICurrentMemberAccessor current
     [HttpGet("church")]
     public async Task<IActionResult> GetChurch(CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new GetChurchQuery(), cancellationToken);
+        var currentMemberId = currentMemberAccessor.GetCurrentMemberId();
+        if (currentMemberId is null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await mediator.Send(new GetChurchQuery(currentMemberId.Value), cancellationToken);
         return this.ToActionResult(result);
     }
 
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new GetGroupByIdQuery(id), cancellationToken);
+        var currentMemberId = currentMemberAccessor.GetCurrentMemberId();
+        if (currentMemberId is null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await mediator.Send(new GetGroupByIdQuery(id, currentMemberId.Value), cancellationToken);
         return this.ToActionResult(result);
     }
 

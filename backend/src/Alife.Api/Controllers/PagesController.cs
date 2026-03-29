@@ -20,6 +20,7 @@ namespace Alife.Api.Controllers;
 public class PagesController(IMediator mediator, ICurrentMemberAccessor currentMemberAccessor) : ControllerBase
 {
     [HttpGet("pages/global")]
+    [AllowAnonymous]
     public async Task<IActionResult> GlobalPages([FromQuery] string lang = "en", CancellationToken cancellationToken = default)
     {
         var result = await mediator.Send(new GetGlobalPagesQuery(lang), cancellationToken);

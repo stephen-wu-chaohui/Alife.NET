@@ -20,6 +20,11 @@ export type SetCoLeaderPayload = {
 }
 
 export const groupService = {
+  async getGlobalPages(lang = 'en') {
+    const { data } = await http.get<PageSummaryDto[]>('/api/pages/global', { params: { lang } })
+    return data
+  },
+
   async getChurch() {
     const { data } = await http.get<GroupDto>('/api/groups/church')
     return data

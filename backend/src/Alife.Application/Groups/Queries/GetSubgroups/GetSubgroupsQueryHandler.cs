@@ -13,6 +13,12 @@ public sealed class GetSubgroupsQueryHandler(
 {
     public async Task<AppResult<IReadOnlyList<GroupSummaryDto>>> Handle(GetSubgroupsQuery request, CancellationToken cancellationToken)
     {
+        var isRegistered = await groupAuthorizationService.IsRegisteredMemberAsync(request.CurrentMemberId, cancellationToken);
+        if (!isRegistered)
+        {
+            return AppResult<IReadOnlyList<GroupSummaryDto>>.Forbidden("Guest members cannot access subgroups.");
+        }
+
         var group = await groupReadService.GetByIdAsync(request.GroupId, cancellationToken);
         if (group is null)
         {

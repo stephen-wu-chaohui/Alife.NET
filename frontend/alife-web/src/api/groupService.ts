@@ -6,6 +6,7 @@ import type { SectionEditModel } from '../types/page-editor'
 
 // Backward compatibility adapter for existing imports under src/api.
 export const groupService = {
+  getGlobalPages: groups.getGlobalPages,
   getChurch: groups.getChurch,
   getGroupById: groups.getGroup,
   getGroup: groups.getGroup,

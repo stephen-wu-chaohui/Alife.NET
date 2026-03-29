@@ -18,16 +18,18 @@ const load = async () => {
   error.value = ''
 
   try {
-    const nextChurch = await groupService.getChurch()
-    church.value = nextChurch
-
-    const [nextSubgroups, nextGlobalPages] = await Promise.all([
-      groupService.getSubgroups(nextChurch.id),
-      groupService.getGroupPages(nextChurch.id, auth.language),
-    ])
-
-    subgroups.value = nextSubgroups
+    const nextGlobalPages = await groupService.getGlobalPages(auth.language)
     pages.value = nextGlobalPages
+
+    if (!auth.isGuest) {
+      const nextChurch = await groupService.getChurch()
+      church.value = nextChurch
+      subgroups.value = await groupService.getSubgroups(nextChurch.id)
+      return
+    }
+
+    church.value = null
+    subgroups.value = []
   } catch {
     error.value = 'Unable to load home feed right now.'
   } finally {
@@ -42,7 +44,7 @@ onMounted(load)
   <section class="space-y-5">
     <header class="space-y-2">
       <h1 class="text-3xl font-bold text-slate-900">Alife Church Hub</h1>
-      <p class="text-sm text-slate-600">Browse group spaces, subgroups, and pages from one app shell.</p>
+      <p class="text-sm text-slate-600">Browse church updates and public pages.</p>
     </header>
 
     <p v-if="loading" class="rounded-lg border border-slate-200 bg-white p-3 text-slate-600">Loading home data...</p>
@@ -73,7 +75,7 @@ onMounted(load)
         </div>
       </article>
 
-      <section class="space-y-3">
+      <section v-if="!auth.isGuest" class="space-y-3">
         <h2 class="text-lg font-semibold text-slate-900">Subgroups</h2>
         <div class="grid gap-3 md:grid-cols-2">
           <article v-for="subgroup in subgroups" :key="subgroup.id" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -87,7 +89,7 @@ onMounted(load)
       </section>
 
       <section class="space-y-3">
-        <h2 class="text-lg font-semibold text-slate-900">Recent Group Pages</h2>
+        <h2 class="text-lg font-semibold text-slate-900">Global Pages</h2>
         <div class="grid gap-3 md:grid-cols-2">
           <article v-for="page in pages" :key="page.id" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <h3 class="font-semibold text-slate-900">{{ page.title }}</h3>
@@ -97,6 +99,7 @@ onMounted(load)
             </RouterLink>
           </article>
         </div>
+        <p v-if="!pages.length" class="rounded-lg border border-slate-200 bg-white p-3 text-slate-600">No global pages yet.</p>
       </section>
     </template>
   </section>
