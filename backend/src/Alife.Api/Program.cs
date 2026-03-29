@@ -75,20 +75,13 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
+app.MapOpenApi();
+app.MapScalarApiReference("/scalar", options =>
 {
-    app.MapOpenApi();
-    app.MapScalarApiReference("/scalar", options =>
-    {
-        options.WithTitle("Alife API Reference");
-        options.WithTheme(ScalarTheme.BluePlanet);
-        options.WithOpenApiRoutePattern("/openapi/{documentName}.json");
-    });
-}
-else
-{
-    app.UseExceptionHandler();
-}
+    options.WithTitle("Alife API Reference");
+    options.WithTheme(ScalarTheme.BluePlanet);
+    options.WithOpenApiRoutePattern("/openapi/{documentName}.json");
+});
 
 app.UseCors("Frontend");
 app.UseAuthentication();
